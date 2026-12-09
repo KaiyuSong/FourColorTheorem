@@ -1,0 +1,74 @@
+
+> coverage
+> node --test --experimental-test-coverage --test-coverage-include="src/core/**" --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=70 "tests/**/*.test.mjs"
+
+✔ pending is lost on death and becomes available for pickup again (9.5817ms)
+✔ checkpoint banks pending, rewards once, and old progress infers redeemed bonus (1.6524ms)
+✔ flag banks pending and caps award at maximum lives (0.5127ms)
+✔ deterministic per-frame state and identical replay driver outcome (47.6474ms)
+✔ replay timeout, grace, expectations and landing entry (16.5395ms)
+✔ driver can condition on wind and both fire groups (3.2436ms)
+✔ robotAway uses distance and direction, and replay enforces death limit (2.1875ms)
+✔ core modules contain no ambient randomness, clock or DOM access (2.8961ms)
+✔ door buffers early input, brakes on ice and ignores held action during transitions (6.4925ms)
+✔ door requires grounded proximity and shields from both wind and passing robots (45.5112ms)
+✔ bottom fall returns to previous L, keeps pending and advances to saved checkpoint (7.5182ms)
+✔ first level drops back to S with same stats and still shows first clear (0.8289ms)
+✔ fire warnings are harmless, group offsets differ, hitbox is inset and respawn resets clock (8.3659ms)
+✔ fire ending events only fire for groups present (3.1988ms)
+✔ events append across steps, frozen phase tracks input and frame only (6.5056ms)
+✔ clear levels then enter victory; best stats optimize independently (1.234ms)
+✔ explicit goto fall and select, restart resets attempt and preserves lives (1.3471ms)
+✔ ice top speed, reversal, sliding distance and friction pad (6.572ms)
+✔ snap, climb to top, step events, walk off, descend and leave sideways (6.1774ms)
+✔ falling ladder input buffer after 0 frames (0.5187ms)
+✔ falling ladder input buffer after 5 frames (0.2676ms)
+✔ falling ladder input buffer after 6 frames (0.2098ms)
+✔ lint baseline, spawn requirement and nocoin route (13.7479ms)
+✔ landing distance and nearby unreachable pigment are checked separately (9.7892ms)
+✔ adjacent fire, mixed fire groups and robot phase deadlock (15.3879ms)
+✔ default wind + fire A has three valid windows per half; fire on another row is unrelated (6.337ms)
+✔ death freezes simulation, hitstop counts down, respawn occurs exactly at 45 (7.0362ms)
+✔ last life reaches game over and continue clears current attempt (0.7119ms)
+✔ walk acceleration, opposed input, friction and wall bounds (11.1603ms)
+✔ air momentum ignores keys, terminal speed and landing speed threshold (4.3246ms)
+✔ crossing #/2/1 (1.7658ms)
+✔ crossing ~/2/1 (1.0021ms)
+✔ crossing ~/1/0 (0.8365ms)
+✔ parse tiles, ladder segments, scan order and IDs (15.3333ms)
+✔ robot segments stop at walls, cliffs, marks and edges (0.687ms)
+✔ malformed rows report invalid maps (1.0327ms)
+✔ robot warns for 18 frames, reverses and warns at the other end (10.2707ms)
+✔ robot kills vulnerable players and resets at respawn (1.8114ms)
+✔ copy the entire source, validate relative imports and replace stale output (80.8963ms)
+✔ serve loopback HTML, JavaScript and other MIME types; reject traversal (96.6073ms)
+✔ wind phases, displacement, events and wall collision (10.6181ms)
+✔ wind cannot move a player attached to a ladder (0.8987ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 812.8183
+ℹ start of coverage report
+ℹ -----------------------------------------------------------------
+ℹ file             | line % | branch % | funcs % | uncovered lines
+ℹ -----------------------------------------------------------------
+ℹ src              |        |          |         | 
+ℹ  core            |        |          |         | 
+ℹ   collide.js     | 100.00 |   100.00 |  100.00 | 
+ℹ   constants.js   | 100.00 |   100.00 |  100.00 | 
+ℹ   game.js        | 100.00 |    99.12 |  100.00 | 
+ℹ   hazards.js     | 100.00 |   100.00 |  100.00 | 
+ℹ   index.js       | 100.00 |   100.00 |  100.00 | 
+ℹ   level-parse.js | 100.00 |   100.00 |  100.00 | 
+ℹ   player.js      | 100.00 |   100.00 |  100.00 | 
+ℹ   replay.js      | 100.00 |    97.59 |   96.67 | 
+ℹ   rng.js         | 100.00 |   100.00 |  100.00 | 
+ℹ   robots.js      | 100.00 |   100.00 |  100.00 | 
+ℹ -----------------------------------------------------------------
+ℹ all files        | 100.00 |    99.38 |   99.02 | 
+ℹ -----------------------------------------------------------------
+ℹ end of coverage report

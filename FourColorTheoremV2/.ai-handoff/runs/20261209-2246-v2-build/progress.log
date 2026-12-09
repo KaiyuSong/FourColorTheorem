@@ -1,0 +1,9 @@
+2026-12-09 22:58:47 plan_freeze 复核首次调用失败：Argument list too long（72KB），改为传文件路径，记一次（非静默）
+2026-12-09 23:08:36 plan_freeze 通过（agy 复核 P0x4 P1x6 已全部修订，见 plan.md §12）；用户预授权免方案确认
+2026-12-09 23:09:23 阶段A并行派发：codex T-core+T-tooling；agy T-levels；claude 前端
+2026-12-09 23:24:04 T-levels 落盘（agy 原稿未改），lint 5/5 OK；派发 T-replays(codex)
+2026-12-09 23:35:43 T-replays done 10/10；T-tuning(agy) L4 K(34,9) L5 K(35,10) fire.on 100->90，复验 lint5/5 test58/58
+2026-12-09 23:38:41 前端交付；进入 verify：codex verifier / claude redteam / agy 前端代码审查
+2026-12-10 00:12:47 verify 汇总：agy审查P1x7，verifier AC-9不通过(上调P1)，redteam P1 F-01；返工第1轮派发
+2026-12-10 00:22:36 返工1完成：codex(F-01 lint/F-12) claude前端(7xP1+AC-9+P2)；复验派发 redteam + agy复审
+2026-12-10 00:45:36 抛光轮完成；总控终验：test 61/61, coverage ok, lint 5/5, build ok, V1 零变更；等待用户验收（不合并、不发布）

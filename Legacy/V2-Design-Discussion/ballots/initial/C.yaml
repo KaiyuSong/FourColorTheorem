@@ -1,0 +1,152 @@
+seat: C
+votes:
+- point: P01
+  reason: 本机缺少 C++/SDL2 编译链但已有 Node 环境，用 Canvas 2D 加 Web Audio 零引擎实现 2D 网格平台游戏最轻便且可稳定跑通。
+  vote: agree
+- point: P02
+  reason: TypeScript 能在多 AI 分工协作时以强类型约束接口、减少低级错误，搭配 Vite 可提供成熟的开发预览与打包流程。
+  vote: agree
+- point: P03
+  reason: 与 P02 互斥，本项目含状态机、关卡解析、音频合成与渲染多模块协作，无类型校验的纯 JS 维护和重构风险偏高。
+  vote: disagree
+- point: P04
+  reason: 核心逻辑与 DOM 解耦并采用 60Hz 固定步长与实时按键状态表，既根治 V1 卡顿手感，又支持 Node 无头确定性测试。
+  vote: agree
+- point: P05
+  reason: 字符网格能一眼看清地形拓扑，配合实体配置表描述巡逻与检查点，极利于人工审阅与程序化静态校验。
+  vote: agree
+- point: P06
+  reason: 在固定步长下用确定性输入回放自动跑通每一关，能以硬证据证明所有关卡均真实可通关而非纸面设计。
+  vote: agree
+- point: P07
+  reason: 本机是否具备 Playwright 浏览器内核及离线可用条件未核实，强制绑定为必过端到端测试容易导致本地验收环境卡阻。
+  vote: disagree
+- point: P08
+  reason: 用静态脚本校验网格尺寸、唯一出入口、结合无跳重力规则的可达性及落点安全，可从数据层彻底拦截软锁关卡。
+  vote: agree
+- point: P09
+  reason: 带版本号的 localStorage 存档零后端依赖，能补齐 V1 缺失的进度与设置持久化并方便后续数据结构平滑迁移。
+  vote: agree
+- point: P10
+  reason: 取消跳跃、仅靠梯子攀爬与悬空下落是 V1 最核心的玩法识别度，必须原汁原味保留为 V2 根基。
+  vote: agree
+- point: P11
+  reason: 保留掉底退回上一关的标志性设计并落至预设安全落点，既维系原作惊险特色又杜绝连续跌落导致的死循环。
+  vote: agree
+- point: P12
+  reason: 退回上一关本身已是极重的进度惩罚，再叠加扣命会造成双重挫败，也与『跌入下方相邻区域』的叙事逻辑冲突。
+  vote: disagree
+- point: P13
+  reason: 掉底退关时保留已拾取金币（配合唯一 ID 防重复计分），可显著缓和进度倒退的挫败感并保持探索动力。
+  vote: agree
+- point: P14
+  reason: 躲进门的核心玩法是等巡逻者走过去以借机脱险，若巡逻者在躲藏期间停下等待会破坏时机博弈甚至导致门内困死。
+  vote: disagree
+- point: P15
+  reason: 0.15~0.3 秒的进出门过渡动画与输入防抖可有效防止连按误出致命，同时让躲藏状态切换一目了然。
+  vote: agree
+- point: P16
+  reason: 按住键持续移动配合约 0.08 秒的轻盈起停加速，既彻底解决 V1 按键重复僵硬问题，又兼顾精准站位控制。
+  vote: agree
+- point: P17
+  reason: 冰面保留约 2 倍移速并加入适度低摩擦滑行惯性，符合玩家物理直觉，能将单纯加速升华为提前松键的操控乐趣。
+  vote: agree
+- point: P18
+  reason: 保留约 2.5 秒周期向右阵风并前置 0.5~0.8 秒风线与扬尘预警，让玩家有充分观察与应对窗口，做到死得明白。
+  vote: agree
+- point: P19
+  reason: 门内不受阵风吹动让躲藏与风机制产生自然交互，使门从单一躲怪点扩展为避风港，丰富策略深度。
+  vote: agree
+- point: P20
+  reason: 延续 V1 约 200 帧的火焰整体开关节奏并增加约 0.6 秒闪烁预警，在保留节奏压迫感的同时消除突兀初见杀。
+  vote: agree
+- point: P21
+  reason: 巡逻者掉头前的停顿或闪烁预警将枯燥背板转化为可读的临场反应，大幅改善与巡逻者擦身而过的博弈手感。
+  vote: agree
+- point: P22
+  reason: 保留 10 条命的经典框架但将耗尽惩罚收束为重开当前关，避免长流程清零劝退，惩罚尺度更符合现代游戏体验。
+  vote: agree
+- point: P23
+  reason: 每关提供一处中段重生检查点能有效压缩死亡后的重复跑图成本，让玩家更聚焦于攻克后半程机关组合。
+  vote: agree
+- point: P24
+  reason: 本关金币全收集奖励 1 条命赋予支路探索明确的收益闭环，让冒险绕路与求稳直冲形成有意义的风险抉择。
+  vote: agree
+- point: P25
+  reason: 给每枚金币分配全局唯一 ID 可防止玩家借掉底退关反复刷分或刷命，确保计分与奖励系统严谨自洽。
+  vote: agree
+- point: P26
+  reason: 把原作 C 键跳关收归 ?debug=1 调试模式，既保留验收与排错便利，又杜绝正式游玩时误触破坏完整通关体验。
+  vote: agree
+- point: P27
+  reason: 同时支持方向键与 WASD 并补全进出门、暂停、快重开与静音快捷键，契合现代 PC 浏览器玩家的肌肉记忆。
+  vote: agree
+- point: P28
+  reason: 仅在隐藏支路与终章加入相邻色砖实虚切换微机制，既不冲淡 V1 核心玩法，又让『四色定理』真正融入解谜动作中。
+  vote: agree
+- point: P29
+  reason: 主角为失色地图逐关复原一色、结局拼合出四色互异相邻版图，让标题、关卡色彩与通关目标形成完美闭环。
+  vote: agree
+- point: P30
+  reason: 纸面制图超现实设定把门解释为不属于任何区域的地图折痕、巡逻者解释为校色仪/擦除者，每条玩法规则都有诗意且自洽的出处。
+  vote: agree
+- point: P31
+  reason: 与 P30 互斥，工业设施检修设定虽直观但略显平庸，与『四色定理』这一数学制图核心命题缺少深层绑定。
+  vote: disagree
+- point: P32
+  reason: 将掉底退关解释为坠入纵向相邻的已着色区域，把 V1 最反常也最迷人的规则自然融入地图拓扑叙事之中。
+  vote: agree
+- point: P33
+  reason: 可跳过的 3 张开场图文、每关短笔记与结局文案能在不打断动作节奏的前提下建立完整世界观氛围。
+  vote: agree
+- point: P34
+  reason: 与 P35 互斥，在单轮重构中强行铺开 13 段关卡易导致关卡同质化注水，也会放大掉底退关的定位混乱与回放维护成本。
+  vote: disagree
+- point: P35
+  reason: 4 个高密度主关精准承接 V1 四色四机制，再加 1 个冰风火综合终章作为高潮，体量克制、质量可控且与 V1 血脉相连。
+  vote: agree
+- point: P36
+  reason: 每关确保存在无金币安全通关路线及连续危险间至少 2 格缓冲地面，可有效避免不公平死局并分层照顾普通与挑战玩家。
+  vote: agree
+- point: P37
+  reason: 用巡逻者数量、危险格占比与理想通关时长等量化指标管控难度曲线，可客观验证关卡递进节奏是否平滑合理。
+  vote: agree
+- point: P38
+  reason: 全部采用代码程序化绘制可彻底消除外部素材路径隐患，并让视觉风格、主题色板与动态演出高度统一。
+  vote: agree
+- point: P39
+  reason: 强行兼容 V1 原 32px PNG 会引入双渲染管线维护负担，且 V2 新增的预警、检查点与开关砖缺少旧素材会导致画风割裂。
+  vote: disagree
+- point: P40
+  reason: 暖纸底色、墨线描边与四种主题色的制图手账美学独具辨识度，无需外部贴图即可在 Canvas 2D 中呈现高级艺术感。
+  vote: agree
+- point: P41
+  reason: 16px 逻辑像素网格会挤压墨线描边与纸张手账的精致排版表现，与 P40 制图手账方向存在冲突，高清程序化矢量绘制更契合。
+  vote: disagree
+- point: P42
+  reason: 扬尘、闪星、视差、顿帧轻震及过关整区染色转场等微动效实现成本低但反馈极佳，是程序化美术出彩的灵魂所在。
+  vote: agree
+- point: P43
+  reason: Web Audio 程序合成每章 BGM 与交互音效并附静音开关，零音频资源加载失败风险，彻底补齐 V1 无声短板。
+  vote: agree
+- point: P44
+  reason: 所有关键机关时机提供音画双重提示，不仅增强战斗与躲避可读性，也保障静音办公或无障碍场景下的完整体验。
+  vote: agree
+- point: P45
+  reason: 补齐标题页、地图选关、暂停与带数据评级的结算页，让 V2 拥有完整现代独立游戏闭环，选关图还能呼应四色版图。
+  vote: agree
+- point: P46
+  reason: 随窗口等比缩放并做好高分屏清晰度适配，确保在不同分辨率与缩放比例下画面始终锐利完整、不裁切不模糊。
+  vote: agree
+- point: P47
+  reason: npm install、test、build 全部以退出码 0 通过是交付物可复现、可构建的最基本工程底线。
+  vote: agree
+- point: P48
+  reason: 保持原 FourColorTheorem/ 目录零改动且代码杜绝硬编码绝对路径，严格兑现用户隔离重构约束并确保跨机可运行。
+  vote: agree
+- point: P49
+  reason: 核心逻辑测试覆盖率达 80% 以上且对冰、风、火、门、退关逐一单测，能为多 AI 协作开发提供可靠的防回归护栏。
+  vote: agree
+- point: P50
+  reason: 支持通过 npm run preview 等单条命令即开即玩，直接贴合用户『中间不打扰、最后只验收结果』的体验期待。
+  vote: agree

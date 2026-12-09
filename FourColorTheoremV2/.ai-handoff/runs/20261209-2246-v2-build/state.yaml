@@ -1,0 +1,14 @@
+run_id: 20261209-2246-v2-build
+archetype: code-dev
+intensity: medium
+user_preauthorized: {plan_confirm: true, no_questions: true, merge_or_publish: false}
+roles: {architect: claude:opus, plan_reviewer: agy:pro, researcher: agy:pro, implementer_core: codex:high, implementer_frontend: claude:opus, level_content: agy:pro, verifier: codex:high, redteam: claude:opus, integrator: claude:opus}
+stage: done_pending_user_acceptance
+tasks:
+  T-core: running (codex)
+  T-tooling: running (codex)
+  T-levels: running (agy draft -> orchestrator writes)
+  T-render/T-ui-story/T-audio/glue: running (claude subagent)
+  T-replays: pending (needs T-core, T-levels)
+  T-tuning: pending
+  T-integrate: pending

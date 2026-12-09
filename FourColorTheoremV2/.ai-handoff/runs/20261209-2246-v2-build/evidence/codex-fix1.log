@@ -1,0 +1,1685 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.175.0
+--------
+workdir: C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a25b60-5672-7e43-9801-05ef33d19d6f
+--------
+user
+你是 implementer（codex），返工第 1 轮。工作目录 FourColorTheoremV2/。../FourColorTheorem/ 只读。写入范围：src/core/**、scripts/**、tests/**（不得改 src/levels、src/game、src/render、src/ui、src/audio、src/story、index.html——其他岗位正在并行修改）。
+请阅读 .ai-handoff/runs/20261209-2246-v2-build/redteam.md（F-01、F-08、F-12、F-13）与 plan.md §2.4、§3.4。
+1. F-01 防回归：在 scripts/lint-levels.mjs 增加错误级规则：S 与每个 L、K 左右各 3 格范围内（同一行，站立高度），沿地面行走或下落不得到达地图底部之外（即这些格下方的列不能是直通底部的空洞）；为该规则在 tests/lint.test.mjs 增加正反夹具测试。关卡设计师已修好 level2/4/5，运行 npm.cmd run lint 应全部通过；若仍报错，写 req-codex-to-agy.md 说明，不要改关卡。
+2. F-12：玩家因掉底退回上一关后（entry='fall'），若在该关死亡，重生点应为该关的落点 L（而不是 S），直到该关被重开/重新进入；同时 F-08：在 quickReturn 状态下按 R（restartLevel）保持现行规格（重开当前页）不变。为 F-12 增加单测。不得改变公开 API 签名与 GameState 字段名（可新增内部字段）。
+3. 跑全部回放（tests/replays），若因关卡改动而失步则修正回放 JSON。
+4. 自检：npm.cmd test、npm.cmd run coverage、npm.cmd run lint 退出 0。
+5. 写交接卡 .ai-handoff/runs/20261209-2246-v2-build/cards/codex-fix1.md（≤300 token）。
+
+2026-12-09T15:16:11.566836Z  WARN codex_mcp_startup: MCP server unavailable server_name="browseros-neo" reason="startup still pending; omitted from this turn"
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+我会先读红队记录和计划，再检查 lint、重生和回放实现。代码改动会限定在指定目录，另按要求写交接卡。
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command "git status --short; rg -n 'F-01|F-08|F-12|F-13|2\\.4|3\\.4' .ai-handoff; rg --files src/core scripts tests" in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 757ms:
+warning: unable to access 'C:\Users\alber/.config/git/ignore': Permission denied
+warning: unable to access 'C:\Users\alber/.config/git/ignore': Permission denied
+?? ../.ai-team/
+?? ./
+.ai-handoff\runs\20261209-2246-v2-build\tuning.md:82:   - **第 5 关 · 边界之心（[level5.js](file:///C:/Users/alber/orca/workspaces/FourColorTheorem/Remake/FourColorTheoremV2/src/levels/level5.js)）放 `K` 于 `(35, 10)`**：本关全收集 40.1s（2408 帧），后半段 `y=10` 逆风+A/B 组火+擦除者与 `y=4` 终段是全游戏致死密度最高区段，需在中段交界台降低挫败感。选择 `(35, 10)` 而非 `(36, 10)`，是因为玩家爬梯 `x=35` 登台后直接左行，放 `(36, 10)` 会导致不特意右迈一步就漏踩检查点；放 `(35, 10)` 脚下为梯顶 `H(35, 11)`（两侧 `(33..34, 11)` 与 `(36, 11)` 均为 `#` 非冰面，总宽 4 格，符合 §3.2/§3.4），距左火 `F(32, 10)` 为 3 格（`> 2`，通过 lint），距 `r0` 巡逻右界（`x=27`）8 格，且右侧 `(37, 10)` 有 `#` 实墙兜底——即便重生后挂机被右向 `gust` 吹动，也只会贴靠到 `(36, 10)` 实墙前，零吹落风险，且重生归零后前 64 帧同时处于无风无火安全窗。
+.ai-handoff\runs\20261209-2246-v2-build\plan.md:27:| 研究采纳 | research.md 前 8 条：#1 #2 #5 #6 #7 #10 #13 #14 全部落入本计划（分别见 §2.3/§2.4、§3.3/§3.4、§5.6/§8、§3.4、§6.4/§6.5、§2.4/§3.3、§5.4/§6.5、§6.4） |
+.ai-handoff\runs\20261209-2246-v2-build\plan.md:68:│  ├─ lint-levels.mjs                    关卡静态检查（§3.4）
+.ai-handoff\runs\20261209-2246-v2-build\plan.md:182: * @property {boolean} quickReturn       true ⇔ 当前关是因从更高关（from>to）掉落而进入；详见 §2.4
+.ai-handoff\runs\20261209-2246-v2-build\plan.md:257:### 2.4 规则细则
+.ai-handoff\runs\20261209-2246-v2-build\plan.md:269:**检查点 `K`**（可选，P23）：只放在回放显示重跑成本高的关卡；触碰即设 `checkpoints[levelIndex]`、入账 pending、发 `checkpoint`（每关每次尝试只发一次）。lint 校验其安全（§3.4）。
+.ai-handoff\runs\20261209-2246-v2-build\plan.md:379:- 转 风+火+擦除者 (8–34, 6–10)：从右向左逆风穿三段走廊，间歇 2 格火砖，每 6 格一道无火折痕（门内同时避风+隐身）；风 150 帧与火 200 帧在 600 帧大周期内留出多个"无风无火"窗口（§3.4 相位检查保证）。
+.ai-handoff\runs\20261209-2246-v2-build\plan.md:382:### 3.4 `scripts/lint-levels.mjs`（codex）——错误=退出码 1，警告仅打印
+.ai-handoff\runs\20261209-2246-v2-build\plan.md:759:| P0-1 | 相位检查默认参数下无解、跨层误报 | 采纳建议①+②：改为"非致命窗口"（风≠gust、相关火≠on、无相关擦除者），相关危险限同行 `dy=0`、`\|dx\|≤2`、中间无墙；保留"每 600 帧半段 ≥2 个 ≥30 帧窗口"并在 §3.4 给出演算：风+A=3 窗、风+B=3 窗、纯风 4 窗、纯火 3 窗。补充"同锚点 A/B 混合即错误"（A/B 互补必死锁）。不需要给终章设 wind.offset。 |
+.ai-handoff\runs\20261209-2246-v2-build\plan.md:763:| P1-1 | L→> 阈值三处矛盾 | 统一为 >12 警告、>25 错误（§3.4 标注"唯一口径"）；AC-3 改为无错误 + 警告需处理/说明；§11 同步。 |
+.ai-handoff\runs\20261209-2246-v2-build\redteam.md:11:**PASS with one P1. No P0.** In every scenario, including 25 s of random key-mashing, corrupt or throwing storage, and resizes during transitions, there was not a single console error or uncaught exception. The core rules match plan §2.4 when measured in a real browser. The game looks good: a coherent paper-atlas style, a consistent four-color palette, clean CJK/Latin typography, crisp scaling at DPR 1–3. It also plays well: a forgiving, readable stealth platformer with fair telegraphs.
+.ai-handoff\runs\20261209-2246-v2-build\redteam.md:21:| F-01 | **P1** | **Bottomless pit next to the spawn in L2, L4 and L5.** In each level, walking left 1–2 tiles from `S` falls out of the bottom. That triggers the fall-back to the previous level's `L` (no life lost, but a long detour). Worse, after finishing the previous page on a quick return you reappear at `S`, so if you are still holding ←, you drop straight back. I hit exactly this loop: L2 → fall → L1 → flag → quick advance → L2 → fall again. It breaks the "landing points are safe" intent (design-inputs P36, plan §3.4 "落点安全"), and lint does not catch it because it only checks the spawn tile itself. | `?` with save unlocked≥1 → atlas → L2 → hold ←. Or `RT\t5_fall.mjs` (held ← through the quick return). | `t5_fall.mjs` output: `at flag? {"phase":"transition","level":1,"x":0,"y":643,"quick":true}`, i.e. back in L2 and immediately falling again at x=0. Map rows: L2 row 18/19 col 0 = `.`; L4 row 19 col 0 = `.`; L5 rows 19 cols 0–1 = `..` | `src/levels/level2.js` rows 18–19; `level4.js` row 19; `level5.js` row 19. `scripts/lint-levels.mjs` could add a check for "no fall-out within N tiles of S/L". |
+.ai-handoff\runs\20261209-2246-v2-build\redteam.md:28:| F-08 | P2 | R after a fall restarts the *previous* level (correct per spec: the "current" level) and clears `quickReturn`. A player who pressed R by reflex loses the quick-return shortcut and has to replay that page in full, with a results screen. | L2 → fall → press R | `t10_spam.mjs` output: after the fall plus R, `level:0, x:72, quick:false` | `src/core/game.js:83-90`. Possibly intended, but consider "R = restart the page you fell from". |
+.ai-handoff\runs\20261209-2246-v2-build\redteam.md:32:| F-12 | P2 | Dying while returning through a previous page respawns you at that page's `S`, not near its `L`. This is a harsh penalty on the detour (plan-conformant). | L2 → fall → die on L1 | Code reading | `src/core/game.js:185` |
+.ai-handoff\runs\20261209-2246-v2-build\redteam.md:33:| F-13 | P2 | The save accepts unbounded arrays: a 200,000-entry `banked` loaded fine (no crash), but there is no cap. | `RT\t8_storage.mjs` case `huge` | Output: `banked:200000`, no errors | `src/game/save.js:324` |
+.ai-handoff\runs\20261209-2246-v2-build\redteam.md:40:| Title shows big title, EN subtitle, tagline, menu | PASS. Title starts writing at about 0.2 s and is complete by about 1.6 s; underline by 2.4 s. | `RT\shots\title_1000.png`, `title_2000.png`, `title_9000.png` |
+.ai-handoff\runs\20261209-2246-v2-build\redteam.md:67:- **Spamming action, R and E during the fall transition:** safe (R is ignored in `transition`, then applies after landing; see F-08). Spamming Space, Enter, Esc, R and P during level-complete advances exactly one level (no double advance).
+.ai-handoff\runs\20261209-2246-v2-build\redteam.md:87:- **Difficulty and fairness:** L1 is gentle. Erasers telegraph turns, and fire and wind telegraph 0.6 s ahead with sound plus visuals. Death costs little (45 frames, near-instant respawn, 1 s of invulnerability). The real unfairness is F-01 (spawn pits) and, to a lesser degree, F-12 (dying on the detour page sends you to its start).
+.ai-handoff\runs\20261209-2246-v2-build\redteam.md:92:1. **Fill the spawn-adjacent pits in L2, L4 and L5** (or wall col 0), and add a lint rule: no fall-out within 3 tiles of `S`/`L` (F-01).
+.ai-handoff\runs\20261209-2246-v2-build\redteam.md:96:5. **Soften the fall-back penalty:** on the detour page, respawn at `L` (or a checkpoint) instead of `S`, and/or make R from the detour page restart the page you fell from (F-08, F-12).
+.ai-handoff\runs\20261209-2246-v2-build\progress.log:7:2026-12-10 00:12:47 verify 汇总：agy审查P1x7，verifier AC-9不通过(上调P1)，redteam P1 F-01；返工第1轮派发
+.ai-handoff\runs\20261209-2246-v2-build\evidence\test-after-core.txt:14:✔ door requires grounded proximity and shields from both wind and passing robots (2.4499ms)
+.ai-handoff\runs\20261209-2246-v2-build\evidence\test-after-core.txt:28:✔ landing distance and nearby unreachable pigment are checked separately (12.4326ms)
+.ai-handoff\runs\20261209-2246-v2-build\plan-review.md:7:1. **§3.4 / §3.3（第 5 关）｜相位错开检查（`--phases`）在默认风+火参数下数学无解，且跨层误报**
+.ai-handoff\runs\20261209-2246-v2-build\plan-review.md:19:4. **§2.1 / §2.2 / §2.4｜`Progress.unlocked` 基准、`bonusGiven` 跨存档与第 1 关掉底误触发 `quick:true`**
+.ai-handoff\runs\20261209-2246-v2-build\plan-review.md:23:     3. 第 1 关特意设有教学底部缺口（§3.3），掉底后 `from=0, to=0` 仍触发 `levelStart{entry:'fall'}`，按 §2.4 旗帜规则会被标为 `quick:true`，导致首次通关第 1 关直接跳过结算、不记最佳成绩并显示"回到上一页的尽头"；且 `GameState` 未定义保存该状态的字段。
+.ai-handoff\runs\20261209-2246-v2-build\plan-review.md:30:1. **§3.4 / §10 AC-3 / §11｜`L→>` 距离阈值三处矛盾**
+.ai-handoff\runs\20261209-2246-v2-build\plan-review.md:31:   - **问题**：§3.4 为 `>12 警告，>25 错误`；§10 AC-3 要求 `≤12`（硬性验收）；§11 写 `lint 警告：>25 格`。
+.ai-handoff\runs\20261209-2246-v2-build\plan-review.md:32:   - **修改建议**：三处统一口径（建议统一为 `>12` 警告、`>25` 错误，并修正 §11；若 AC-3 硬卡 `≤12`，则 §3.4 直接改为 `>12` 错误）。
+.ai-handoff\runs\20261209-2246-v2-build\plan-review.md:34:2. **§3.2 / §3.4 / §4.2｜`lint-levels.mjs` 多条规则表述矛盾或无法构造测试**
+.ai-handoff\runs\20261209-2246-v2-build\plan-review.md:35:   - **问题**：① 单字符网格中 `F/f` 与 `D` 不可能同格，§3.4"`F/f` 不与 D 相邻同格（同格即错）"与 §4.2 `lint.test.mjs`"D 与 F 同格"无法构造夹具；② `S/L/K` 安全落点"左右各 2 格（共 ≥2 格连续非冰地面，含自身）"前后矛盾，且贴墙起点 `S(2,17)` 左侧不足 2 格；③ 放置规则把 `c` 与 `D/R/F/f/S/L/K` 并列，但 §3.3 第 3/5 关明确有空中色晶；④ 关卡含 `F/f` 但 `fire: null` 时的行为未约定。
+.ai-handoff\runs\20261209-2246-v2-build\plan-review.md:42:4. **§3.3（第 1 关起段） / §3.4｜无跳跃模式下引导色晶可能触发 nocoin 失败**
+.ai-handoff\runs\20261209-2246-v2-build\plan-review.md:43:   - **问题**：§3.4 把所有 `c` 视为墙做 BFS，而无跳跃游戏无法跳过单格必经通道上的色晶；§3.3 第 1 关起段"两级缓降台阶 + 第一把上升梯，2 枚引导色晶"若放在必经路径上会直接违反 P36。
+.ai-handoff\runs\20261209-2246-v2-build\plan-review.md:46:5. **§2.1 / §2.2 / §2.4 / §2.5 / §8｜核心状态与事件契约存在多处未定细节**
+.ai-handoff\runs\20261209-2246-v2-build\plan-review.md:47:   - **问题**：① §8 需"攀爬中每 24px 播木尺'嗒'"，但 §2.5 无 `climbStep` 事件、`Player` 无 `climbDist`；② `Robot.state` 的 `'turn'` 与 `transition.kind` 的 `'complete'|'respawn'` 在 §2.4 无对应实现；③ `hitstop=6` 是否包含在 `DYING=45` 帧内未说明（影响单测和回放）；④ `Player.anim='slide'` 触发条件（冰上移动 vs 仅反向急刹）与 `Door.occupied` 是否覆盖 `doorIn`/`doorOut` 未定义；⑤ 重生发 `respawn` 是否同时发 `levelStart{entry:'respawn'}`（可能误弹标题卡）、`restartLevel`/`continueAfterGameOver` 是否重置 `checkpoint` 与 `stats`、无 `f` 瓦片时是否发 B 组火事件、以及 `step()` 不清空 `state.events` 均未写明。
+.ai-handoff\runs\20261209-2246-v2-build\plan-review.md:59:2. **§2.4｜梯顶边缘离梯手感**：爬梯时若脚底距梯顶 ≤6px 按左/右，建议自动吸附站上梯顶再移动，避免无跳跃模式下提前按键误坠。
+.ai-handoff\runs\20261209-2246-v2-build\plan-review.md:60:3. **§2.4｜加命上限**：全收集奖励处显式注明 `lives = Math.min(LIVES_MAX, lives + 1)`。
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-verify.log:69:| ç ”ç©¶é‡‡çº³ | research.md å‰ 8 æ¡ï¼š#1 #2 #5 #6 #7 #10 #13 #14 å…¨éƒ¨è½å…¥æœ¬è®¡åˆ’ï¼ˆåˆ†åˆ«è§ Â§2.3/Â§2.4ã€Â§3.3/Â§3.4ã€Â§5.6/Â§8ã€Â§3.4ã€Â§6.4/Â§6.5ã€Â§2.4/Â§3.3ã€Â§5.4/Â§6.5ã€Â§6.4ï¼‰ |
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-verify.log:110:â”‚  â”œâ”€ lint-levels.mjs                    å…³å¡é™æ€æ£€æŸ¥ï¼ˆÂ§3.4ï¼‰
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-verify.log:224: * @property {boolean} quickReturn       true â‡” å½“å‰å…³æ˜¯å› ä»Žæ›´é«˜å…³ï¼ˆfrom>toï¼‰æŽ‰è½è€Œè¿›å…¥ï¼›è¯¦è§ Â§2.4
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-verify.log:299:### 2.4 è§„åˆ™ç»†åˆ™
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-verify.log:311:**æ£€æŸ¥ç‚¹ `K`**ï¼ˆå¯é€‰ï¼ŒP23ï¼‰ï¼šåªæ”¾åœ¨å›žæ”¾æ˜¾ç¤ºé‡è·‘æˆæœ¬é«˜çš„å…³å¡ï¼›è§¦ç¢°å³è®¾ `checkpoints[levelIndex]`ã€å…¥è´¦ pendingã€å‘ `checkpoint`ï¼ˆæ¯å…³æ¯æ¬¡å°è¯•åªå‘ä¸€æ¬¡ï¼‰ã€‚lint æ ¡éªŒå…¶å®‰å…¨ï¼ˆÂ§3.4ï¼‰ã€‚
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-verify.log:421:- è½¬ é£Ž+ç«+æ“¦é™¤è€… (8â€“34, 6â€“10)ï¼šä»Žå³å‘å·¦é€†é£Žç©¿ä¸‰æ®µèµ°å»Šï¼Œé—´æ­‡ 2 æ ¼ç«ç –ï¼Œæ¯ 6 æ ¼ä¸€é“æ— ç«æŠ˜ç—•ï¼ˆé—¨å†…åŒæ—¶é¿é£Ž+éšèº«ï¼‰ï¼›é£Ž 150 å¸§ä¸Žç« 200 å¸§åœ¨ 600 å¸§å¤§å‘¨æœŸå†…ç•™å‡ºå¤šä¸ª"æ— é£Žæ— ç«"çª—å£ï¼ˆÂ§3.4 ç›¸ä½æ£€æŸ¥ä¿è¯ï¼‰ã€‚
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-verify.log:424:### 3.4 `scripts/lint-levels.mjs`ï¼ˆcodexï¼‰â€”â€”é”™è¯¯=é€€å‡ºç  1ï¼Œè­¦å‘Šä»…æ‰“å°
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-verify.log:801:| P0-1 | ç›¸ä½æ£€æŸ¥é»˜è®¤å‚æ•°ä¸‹æ— è§£ã€è·¨å±‚è¯¯æŠ¥ | é‡‡çº³å»ºè®®â‘ +â‘¡ï¼šæ”¹ä¸º"éžè‡´å‘½çª—å£"ï¼ˆé£Žâ‰ gustã€ç›¸å…³ç«â‰ onã€æ— ç›¸å…³æ“¦é™¤è€…ï¼‰ï¼Œç›¸å…³å±é™©é™åŒè¡Œ `dy=0`ã€`\|dx\|â‰¤2`ã€ä¸­é—´æ— å¢™ï¼›ä¿ç•™"æ¯ 600 å¸§åŠæ®µ â‰¥2 ä¸ª â‰¥30 å¸§çª—å£"å¹¶åœ¨ Â§3.4 ç»™å‡ºæ¼”ç®—ï¼šé£Ž+A=3 çª—ã€é£Ž+B=3 çª—ã€çº¯é£Ž 4 çª—ã€çº¯ç« 3 çª—ã€‚è¡¥å……"åŒé”šç‚¹ A/B æ··åˆå³é”™è¯¯"ï¼ˆA/B äº’è¡¥å¿…æ­»é”ï¼‰ã€‚ä¸éœ€è¦ç»™ç»ˆç« è®¾ wind.offsetã€‚ |
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-verify.log:805:| P1-1 | Lâ†’> é˜ˆå€¼ä¸‰å¤„çŸ›ç›¾ | ç»Ÿä¸€ä¸º >12 è­¦å‘Šã€>25 é”™è¯¯ï¼ˆÂ§3.4 æ ‡æ³¨"å”¯ä¸€å£å¾„"ï¼‰ï¼›AC-3 æ”¹ä¸ºæ— é”™è¯¯ + è­¦å‘Šéœ€å¤„ç†/è¯´æ˜Žï¼›Â§11 åŒæ­¥ã€‚ |
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-verify.log:1305:✔ fire ending events only fire for groups present (2.4816ms)
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-verify.log:1390:✔ level 3 passes lint (72.4012ms)
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-verify.log:2499:src/ui\hud.js:64:        ctx.beginPath(); ctx.arc(138 + ctx.measureText(`${have}/${total}`).width + 8 + 2, 14 + Math.sin(t * 4) * 1, 2.4, 0, Math.PI * 2); ctx.fill();
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-fix1.log:18:请阅读 .ai-handoff/runs/20261209-2246-v2-build/redteam.md（F-01、F-08、F-12、F-13）与 plan.md §2.4、§3.4。
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-fix1.log:19:1. F-01 防回归：在 scripts/lint-levels.mjs 增加错误级规则：S 与每个 L、K 左右各 3 格范围内（同一行，站立高度），沿地面行走或下落不得到达地图底部之外（即这些格下方的列不能是直通底部的空洞）；为该规则在 tests/lint.test.mjs 增加正反夹具测试。关卡设计师已修好 level2/4/5，运行 npm.cmd run lint 应全部通过；若仍报错，写 req-codex-to-agy.md 说明，不要改关卡。
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-fix1.log:20:2. F-12：玩家因掉底退回上一关后（entry='fall'），若在该关死亡，重生点应为该关的落点 L（而不是 S），直到该关被重开/重新进入；同时 F-08：在 quickReturn 状态下按 R（restartLevel）保持现行规格（重开当前页）不变。为 F-12 增加单测。不得改变公开 API 签名与 GameState 字段名（可新增内部字段）。
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-fix1.log:35:"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command "git status --short; rg -n 'F-01|F-08|F-12|F-13|2\\.4|3\\.4' .ai-handoff; rg --files src/core scripts tests" in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-replays.log:53:27:| 研究采纳 | research.md 前 8 条：#1 #2 #5 #6 #7 #10 #13 #14 全部落入本计划（分别见 §2.3/§2.4、§3.3/§3.4、§5.6/§8、§3.4、§6.4/§6.5、§2.4/§3.3、§5.4/§6.5、§6.4） |
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-replays.log:58:68:│  ├─ lint-levels.mjs                    关卡静态检查（§3.4）
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-replays.log:65:182: * @property {boolean} quickReturn       true ⇔ 当前关是因从更高关（from>to）掉落而进入；详见 §2.4
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-replays.log:67:257:### 2.4 规则细则
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-replays.log:68:269:**检查点 `K`**（可选，P23）：只放在回放显示重跑成本高的关卡；触碰即设 `checkpoints[levelIndex]`、入账 pending、发 `checkpoint`（每关每次尝试只发一次）。lint 校验其安全（§3.4）。
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-replays.log:78:379:- 转 风+火+擦除者 (8–34, 6–10)：从右向左逆风穿三段走廊，间歇 2 格火砖，每 6 格一道无火折痕（门内同时避风+隐身）；风 150 帧与火 200 帧在 600 帧大周期内留出多个"无风无火"窗口（§3.4 相位检查保证）。
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-replays.log:79:382:### 3.4 `scripts/lint-levels.mjs`（codex）——错误=退出码 1，警告仅打印
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-replays.log:133:759:| P0-1 | 相位检查默认参数下无解、跨层误报 | 采纳建议①+②：改为"非致命窗口"（风≠gust、相关火≠on、无相关擦除者），相关危险限同行 `dy=0`、`\|dx\|≤2`、中间无墙；保留"每 600 帧半段 ≥2 个 ≥30 帧窗口"并在 §3.4 给出演算：风+A=3 窗、风+B=3 窗、纯风 4 窗、纯火 3 窗。补充"同锚点 A/B 混合即错误"（A/B 互补必死锁）。不需要给终章设 wind.offset。 |
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-replays.log:136:763:| P1-1 | L→> 阈值三处矛盾 | 统一为 >12 警告、>25 错误（§3.4 标注"唯一口径"）；AC-3 改为无错误 + 警告需处理/说明；§11 同步。 |
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:25:3. 实现 T-tooling：package.json（零依赖，scripts 按 §1.1）、scripts/serve.mjs、scripts/build.mjs、scripts/lint-levels.mjs（导出 lintLevel，规则按 §3.4 修订版）、scripts/replay.mjs、tests/tooling.test.mjs、tests/lint.test.mjs。
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:70:| ç ”ç©¶é‡‡çº³ | research.md å‰ 8 æ¡ï¼š#1 #2 #5 #6 #7 #10 #13 #14 å…¨éƒ¨è½å…¥æœ¬è®¡åˆ’ï¼ˆåˆ†åˆ«è§ Â§2.3/Â§2.4ã€Â§3.3/Â§3.4ã€Â§5.6/Â§8ã€Â§3.4ã€Â§6.4/Â§6.5ã€Â§2.4/Â§3.3ã€Â§5.4/Â§6.5ã€Â§6.4ï¼‰ |
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:111:â”‚  â”œâ”€ lint-levels.mjs                    å…³å¡é™æ€æ£€æŸ¥ï¼ˆÂ§3.4ï¼‰
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:225: * @property {boolean} quickReturn       true â‡” å½“å‰å…³æ˜¯å› ä»Žæ›´é«˜å…³ï¼ˆfrom>toï¼‰æŽ‰è½è€Œè¿›å…¥ï¼›è¯¦è§ Â§2.4
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:300:### 2.4 è§„åˆ™ç»†åˆ™
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:312:**æ£€æŸ¥ç‚¹ `K`**ï¼ˆå¯é€‰ï¼ŒP23ï¼‰ï¼šåªæ”¾åœ¨å›žæ”¾æ˜¾ç¤ºé‡è·‘æˆæœ¬é«˜çš„å…³å¡ï¼›è§¦ç¢°å³è®¾ `checkpoints[levelIndex]`ã€å…¥è´¦ pendingã€å‘ `checkpoint`ï¼ˆæ¯å…³æ¯æ¬¡å°è¯•åªå‘ä¸€æ¬¡ï¼‰ã€‚lint æ ¡éªŒå…¶å®‰å…¨ï¼ˆÂ§3.4ï¼‰ã€‚
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:422:- è½¬ é£Ž+ç«+æ“¦é™¤è€… (8â€“34, 6â€“10)ï¼šä»Žå³å‘å·¦é€†é£Žç©¿ä¸‰æ®µèµ°å»Šï¼Œé—´æ­‡ 2 æ ¼ç«ç –ï¼Œæ¯ 6 æ ¼ä¸€é“æ— ç«æŠ˜ç—•ï¼ˆé—¨å†…åŒæ—¶é¿é£Ž+éšèº«ï¼‰ï¼›é£Ž 150 å¸§ä¸Žç« 200 å¸§åœ¨ 600 å¸§å¤§å‘¨æœŸå†…ç•™å‡ºå¤šä¸ª"æ— é£Žæ— ç«"çª—å£ï¼ˆÂ§3.4 ç›¸ä½æ£€æŸ¥ä¿è¯ï¼‰ã€‚
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:425:### 3.4 `scripts/lint-levels.mjs`ï¼ˆcodexï¼‰â€”â€”é”™è¯¯=é€€å‡ºç  1ï¼Œè­¦å‘Šä»…æ‰“å°
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:802:| P0-1 | ç›¸ä½æ£€æŸ¥é»˜è®¤å‚æ•°ä¸‹æ— è§£ã€è·¨å±‚è¯¯æŠ¥ | é‡‡çº³å»ºè®®â‘ +â‘¡ï¼šæ”¹ä¸º"éžè‡´å‘½çª—å£"ï¼ˆé£Žâ‰ gustã€ç›¸å…³ç«â‰ onã€æ— ç›¸å…³æ“¦é™¤è€…ï¼‰ï¼Œç›¸å…³å±é™©é™åŒè¡Œ `dy=0`ã€`\|dx\|â‰¤2`ã€ä¸­é—´æ— å¢™ï¼›ä¿ç•™"æ¯ 600 å¸§åŠæ®µ â‰¥2 ä¸ª â‰¥30 å¸§çª—å£"å¹¶åœ¨ Â§3.4 ç»™å‡ºæ¼”ç®—ï¼šé£Ž+A=3 çª—ã€é£Ž+B=3 çª—ã€çº¯é£Ž 4 çª—ã€çº¯ç« 3 çª—ã€‚è¡¥å……"åŒé”šç‚¹ A/B æ··åˆå³é”™è¯¯"ï¼ˆA/B äº’è¡¥å¿…æ­»é”ï¼‰ã€‚ä¸éœ€è¦ç»™ç»ˆç« è®¾ wind.offsetã€‚ |
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:806:| P1-1 | Lâ†’> é˜ˆå€¼ä¸‰å¤„çŸ›ç›¾ | ç»Ÿä¸€ä¸º >12 è­¦å‘Šã€>25 é”™è¯¯ï¼ˆÂ§3.4 æ ‡æ³¨"å”¯ä¸€å£å¾„"ï¼‰ï¼›AC-3 æ”¹ä¸ºæ— é”™è¯¯ + è­¦å‘Šéœ€å¤„ç†/è¯´æ˜Žï¼›Â§11 åŒæ­¥ã€‚ |
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:964:| 研究采纳 | research.md 前 8 条：#1 #2 #5 #6 #7 #10 #13 #14 全部落入本计划（分别见 §2.3/§2.4、§3.3/§3.4、§5.6/§8、§3.4、§6.4/§6.5、§2.4/§3.3、§5.4/§6.5、§6.4） |
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:1005:│  ├─ lint-levels.mjs                    关卡静态检查（§3.4）
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:1119: * @property {boolean} quickReturn       true ⇔ 当前关是因从更高关（from>to）掉落而进入；详见 §2.4
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:1420:### 2.4 规则细则
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:1432:**检查点 `K`**（可选，P23）：只放在回放显示重跑成本高的关卡；触碰即设 `checkpoints[levelIndex]`、入账 pending、发 `checkpoint`（每关每次尝试只发一次）。lint 校验其安全（§3.4）。
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:1542:- 转 风+火+擦除者 (8–34, 6–10)：从右向左逆风穿三段走廊，间歇 2 格火砖，每 6 格一道无火折痕（门内同时避风+隐身）；风 150 帧与火 200 帧在 600 帧大周期内留出多个"无风无火"窗口（§3.4 相位检查保证）。
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:1545:### 3.4 `scripts/lint-levels.mjs`（codex）——错误=退出码 1，警告仅打印
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:1702:| P0-1 | 相位检查默认参数下无解、跨层误报 | 采纳建议①+②：改为"非致命窗口"（风≠gust、相关火≠on、无相关擦除者），相关危险限同行 `dy=0`、`\|dx\|≤2`、中间无墙；保留"每 600 帧半段 ≥2 个 ≥30 帧窗口"并在 §3.4 给出演算：风+A=3 窗、风+B=3 窗、纯风 4 窗、纯火 3 窗。补充"同锚点 A/B 混合即错误"（A/B 互补必死锁）。不需要给终章设 wind.offset。 |
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:1706:| P1-1 | L→> 阈值三处矛盾 | 统一为 >12 警告、>25 错误（§3.4 标注"唯一口径"）；AC-3 改为无错误 + 警告需处理/说明；§11 同步。 |
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:4077:✔ default wind + fire A has three valid windows per half; fire on another row is unrelated (3.4655ms)
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:4101:ℹ duration_ms 1123.4403
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:4156:✔ deterministic per-frame state and identical replay driver outcome (42.4966ms)
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:4182:✔ crossing #/2/1 (2.4633ms)
+.ai-handoff\runs\20261209-2246-v2-build\evidence\codex-core.log:4188:✔ robot warns for 18 frames, reverses and warns at the other end (12.4351ms)
+tests\wind.test.mjs
+tests\tooling.test.mjs
+tests\robot.test.mjs
+tests\replays.test.mjs
+src/core\types.js
+src/core\robots.js
+src/core\rng.js
+src/core\replay.js
+src/core\player.js
+src/core\level-parse.js
+src/core\index.js
+src/core\hazards.js
+src/core\game.js
+src/core\constants.js
+src/core\collide.js
+tests\flow.test.mjs
+scripts\serve.mjs
+scripts\replay.mjs
+scripts\lint-levels.mjs
+scripts\build.mjs
+tests\door.test.mjs
+tests\determinism.test.mjs
+tests\coins.test.mjs
+tests\fall.test.mjs
+tests\fire.test.mjs
+tests\lint.test.mjs
+tests\levels.test.mjs
+tests\ladder.test.mjs
+tests\ice.test.mjs
+tests\movement.test.mjs
+tests\lives.test.mjs
+tests\parse.test.mjs
+tests\fixtures\levels.js
+tests\replays\level5.json
+tests\replays\level5-nocoin.json
+tests\replays\level4.json
+tests\replays\level4-nocoin.json
+tests\replays\level3.json
+tests\replays\level3-nocoin.json
+tests\replays\level2.json
+tests\replays\level2-nocoin.json
+tests\replays\level1.json
+tests\replays\level1-nocoin.json
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command '$p=Get-Content -Encoding utf8 .ai-handoff/runs/20261209-2246-v2-build/plan.md
+$p[256..280]
+$p[381..411]
+Get-Content src/core/game.js,tests/fall.test.mjs,tests/lint.test.mjs
+rg -n '"'support|solid|anchor|walk|landing|function' scripts/lint-levels.mjs
+Get-Content package.json" in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 1016ms:
+### 2.4 规则细则
+
+**支撑与下落**：脚下 1px 处与 SOLID（`#`,`1-4`,`~`）相交，或与"梯顶"相交（ladderTop 格的上沿视为单向平台，玩家未按 down 时可站立）即 grounded。否则 vy += GRAVITY·DT（上限 FALL_MAX）。落地发 `land`（仅当落地前 vy≥240）。左右地图边缘为墙，顶部钳制。
+**横向**：AABB 逐轴分离解算，先 x 后 y。站在冰上（脚下任一点为 `~`）用冰参数，`onIce=true`；冰带中嵌入的 `#` 原纸格是"摩擦垫"——脚下两点都不是 `~` 时即恢复普通参数（WALK_FRICTION 让你在 ~2 格内停下）。**空中保留离地时的 vx**，仅以 AIR_DRAG 衰减，左右输入在空中无效；落地后按地面参数继续（冰上落地保留速度继续滑）。
+**梯子**：`H` 不是实体。条件 `|cx - ladderCx| ≤ LADDER_SNAP` 且（身体与 `H` 重叠且按 up）或（脚下是梯顶且按 down）或（空中、身体与 `H` 重叠且 grabBuffer>0）→ climbing，vx=vy=0，x 吸附，发 `climbStart`。grabBuffer：按住 up 或 down 的帧设为 GRAB_BUFFER(5)，否则每帧 −1。爬梯时无重力；up/down 以 CLIMB_SPEED 移动，climbDist 累加，每跨过 24px 发一次 `climbStep`；按左/右离开梯子（若脚下悬空则下落），**但若此时脚底在梯顶上沿以下 ≤6px，先吸附站上梯顶再行走**（防误坠，P2）。向上爬到梯顶：脚底与梯顶上沿对齐时自动转为站立。向下爬到底接触 SOLID → 站立。离梯发 `climbEnd`。爬梯中不可进门。
+**折痕（门）**：action 上升沿时 doorBuffer=DOOR_BUFFER(6)，每帧 −1。grounded、非爬梯、`|cx - doorCx| ≤ DOOR_SNAP`、doorBuffer>0 → `doorIn`（12 帧，**vx 立即清零**——冰上"钻折痕急刹"，x 吸附门中心，hidden=true，发 `doorEnter`，doorBuffer 清零）→ `hidden`（无限期，不能移动，只响应 action 上升沿）→ `doorOut`（12 帧，仍 hidden，起始帧发 `doorExit`）→ idle，hidden=false。doorIn/doorOut 期间 action 被忽略（防抖）。**hidden 时免疫擦除者、风、火**；lint 保证 `D` 与 `F/f` 既不同格也不水平相邻，所以"躲在折痕里不会被烧、出来第一步也不会踩火"在空间上天然成立——折痕是边界线，不属于任何区域，也就没有任何区域的火。擦除者照常巡逻穿过门格（P14）。
+**擦除者**：出生在 `R`，在 `[minX,maxX]` 内往返。范围 = 从 `R` 向两侧延伸的最长"可走地面"段：遇到墙(SOLID 挡身)、悬崖(脚下非 SOLID/梯顶)、`|` 标记、地图边缘即止。初始 dir=+1（若右侧无空间则 −1）。到端点 → state='warn' ROBOT_WARN 帧（停住；进入时发 `robotTurnWarn`）→ 结束帧掉头、state='walk'（发 `robotTurn`）。擦除者不爬梯、不下落、不受风。碰撞：玩家 hitbox 内缩为 12×24（底对齐、水平居中）与擦除者 22×24 相交、玩家非 hidden、invuln=0 → 死亡。
+**色晶**：玩家 hitbox 与色晶中心 20×20 区域相交且非 banked、非 collected → collected=true，ID 加入 `pending[level]`，发 `coin`。**入账**（加入 `banked`）时机：触旗（levelComplete）或触碰检查点 `K`。死亡/重开/命耗尽 → 本关 pending 清空，这些色晶重新出现（"颜料未干，跌倒就洒了"——保留 V1"死亡清空本关金币"的风险感）。**掉底退关**：pending 保留（P13），回到该关时仍显示为已拾取。入账后若本关全部色晶 banked 且 `!bonusGiven.has(i)` → `lives = Math.min(LIVES_MAX, lives+1)`，bonusGiven.add(i)，发 `allCoins` 与 `extraLife`（每关仅一次，跨存档，P24/P25）。stats.coinsCollected = 本关 banked+pending 数；stats.coinsTotal = 本关色晶数。
+**死亡**：在死亡帧发 `death{cause}`，lives-=1，stats.deaths++，phase='dying'，**DYING=45 帧总长，含前 6 帧 hitstop**（hitstop 只是渲染提示）。dying 期间整个世界（擦除者、相位时钟）冻结。45 帧后：若 lives>0 → 重生在 `checkpoints[levelIndex]` 或 `S`，擦除者回出生点（dir 复位）、phaseClock=0、invuln=60、本关 pending 清空，发 `respawn`（**不发** levelStart，不弹标题卡），phase='playing'；quickReturn 保持不变。若 lives==0 → phase='gameOver'，发 `gameOver`；胶水显示画面后调用 `continueAfterGameOver`。
+**统计**：stats.frames 只在 phase='playing' 时 +1。restartLevel / continueAfterGameOver / 关卡下标发生变化（掉底到上一关、advanceLevel、gotoLevel）时 stats 重置为 `{frames:0,deaths:0,coinsCollected:本关banked+pending数,coinsTotal}`（"本次尝试"统计）；第 1 关掉回自身与死亡重生不重置。
+**掉底**：玩家顶边 y > height·32 → 发 `fall{from,to}`。levelIndex>0：to=levelIndex−1，`quickReturn=true`，玩家出现在上一关 `L` 格（站立）。levelIndex===0：to=0，`quickReturn` **不变**（从未掉落时为 false，所以首次通关第 1 关一定显示结算），玩家回到本关 `S`，pending 同样保留（与 P13 一致），stats 不重置。phase='transition'，transition={kind:'fall',from,to,t,dur:FALL_TRANS}，世界冻结 40 帧，然后发 `levelStart{entry:'fall'}`。不扣命。上一关已 banked 色晶仍为空壳。
+**旗帜**：玩家 hitbox 与任一 `>` 格相交 → pending 入账（并做全收集判定），发 `levelComplete{levelIndex,stats,quick:state.quickReturn}`，phase='levelComplete'（世界冻结）。quick=true：胶水只播 0.6s 简短晕染、不显示结算便签、不写 best，直接 `advanceLevel`。`advanceLevel`：若 levelIndex 是最后一关 → phase='victory'，发 `victory`；否则 levelIndex+1，quickReturn=false，玩家出现在该关 `checkpoints[i]`（若有，快速返场时尤其有用）否则 `S`，发 `levelStart{entry:'start'}`。非 quick 时 `progress.unlocked = max(unlocked, levelIndex+1)`（levelIndex 为刚完成关）。quick 时 unlocked 不变（该关此前必已完成）。
+**检查点 `K`**（可选，P23）：只放在回放显示重跑成本高的关卡；触碰即设 `checkpoints[levelIndex]`、入账 pending、发 `checkpoint`（每关每次尝试只发一次）。lint 校验其安全（§3.4）。
+**事件发射规则**：风/火相位事件仅在该关有对应机制时发；某火组没有火格时不发该组事件。所有相位事件在进入新段的那一帧发；`gustEnding`/`fireEnding` 在段结束前第 12 帧发。
+**确定性**：core 不得使用 `Math.random`、`Date`、`performance`；同输入序列 → 同状态（测试断言）。浮点运算顺序固定即可。
+
+### 2.5 事件（`state.events`；step 只追加，胶水每次 step 后 `drainEvents`）
+
+```
+levelStart {levelIndex, entry:'start'|'fall'|'restart'|'select'}   respawn 不发此事件
+footstep {surface:'ground'|'ice'}       walkDist 每跨过 40px 一次
+land {speed}                             落地前 vy≥240 时才发
+climbStart / climbEnd
+climbStep                                climbDist 每跨过 24px 一次
+doorEnter {doorId} / doorExit {doorId}
+### 3.4 `scripts/lint-levels.mjs`（codex）——错误=退出码 1，警告仅打印
+- 错误：行数=20；每行等长；宽 40（终章 40–60）；仅允许图例字符；`S`=1；`>`≥1 且同列连续；level1–4 `L`=1；`K`≤1；`D/R/F/f` 下方须 SOLID，`S/L/K` 下方须 SOLID 或梯顶（`c` 不受此限）；`F/f` 与 `D` 水平相邻（`|dx|=1, dy=0`）；第 0 行无实体；`fire` 非 null 但无 F/f；`wind` 非 null 但 mechanics 不含 'wind'；`note` >25 字或缺 `noteEn`；`id` 重复。
+- 可达性 BFS（近似，不模拟冰/风/火）：节点=可站立格（含梯格）；边=左右走（目标格身体不撞 SOLID；若悬空则沿列下落到第一个可站立格，掉出底部记为"出口"不算节点）、梯子上下。错误：`S→>` 不可达；`L→>` 不可达；`K→>` 不可达；**把所有 `c` 视为墙时 `S→>` 不可达**（P36 不吃色晶也能通关）。警告：某色晶不可达；某色晶处无法回到 `>`（只能掉底离开）。
+  BFS 只允许"竖直下落"，不建模滑跃/顺风飞渡——因此 BFS 通过 = 主路线不依赖滑跃（滑跃支线只由回放验证）。
+- 安全落点（`S`/`L`/`K` 各自检查，错误）：①脚下所在的连续非冰站立面（地面或梯顶，可被墙截断）宽 ≥2 格；②同行 ±2 格内（中间无 SOLID 阻隔）无 `F/f`；③不在任何擦除者巡逻范围 ±1 格内。冰/风关中①降为警告（由回放兜底）。
+- 快速返场（research #2）：level1–4 的 `L→>` BFS 步数 **>12 警告，>25 错误**（全文唯一口径）；`L` 周围 3 格内的色晶必须 `S` 可达（错误）。
+- 冰道（research #10）：连续 `~` 超过 8 格无 `#` 垫 → 警告；`D` 正下方为 `~` → 警告（折痕下应垫原纸）。
+- 梯口缓冲：梯顶/梯底所在行左右 2 格内有 F/f 或擦除者巡逻范围 → 警告。
+- **相位错开检查**（research #6，`npm run lint` 默认开启）：用 core 的 hazards/robots 模块无玩家空跑 1200 帧（风 150 与火 200 的最小公倍数 600 的两倍）。
+  - 锚点：每个 `D` 格；每个梯子列的"顶部站立格"（梯顶格正上方一格）与"底部格"（最下一格 `H`）。
+  - 相关危险（只看**同行**，`dy=0`）：同行 `|dx|≤2` 且中间无 SOLID 的火；同行 `|dx|≤2` 且中间无 SOLID 的擦除者（按其实时 x）。
+  - **非致命窗口** = 连续 ≥30 帧满足：wind.phase ≠ 'gust'（无风关恒真）、相关火全部 ≠ 'on'、无相关擦除者。
+  - 规则：两个 600 帧半段 [0,600)、[600,1200) **各自** ≥2 个非致命窗口，否则错误（"死锁"）。另：同一锚点相关火同时含 A、B 两组 → 错误（默认 offsetB=100 时 A/B 恰好互补，永远有一组在 on，必死锁）。
+  - **默认参数可满足性演算**（每 600 帧，周期 600 = lcm(150,200)）：风非 gust = [0,114)∪[150,264)∪[300,414)∪[450,564)；火 A 非 on = [0,100)∪[200,300)∪[400,500)；火 B 非 on = [100,200)∪[300,400)∪[500,600)。
+    - 风关、锚点无火：4 个 114 帧窗口 ✓。火关、锚点只有 A：3 个 100 帧窗口 ✓（B 同理）。
+    - 风+火 A：交集 [0,100)=100、[200,264)=64、[400,414)=14、[450,500)=50 → ≥30 的有 **3 个** ✓。
+    - 风+火 B：[100,114)=14、[150,200)=50、[300,400)=100、[500,564)=64 → **3 个** ✓。
+    - 结论：默认参数下规则可满足，余量 1 个窗口留给擦除者；擦除者让窗口不足即为真实设计问题，由 agy 调整门位/巡逻范围或 `wind.offset`。（原稿"calm ∩ off 且切比雪夫 2 格"的定义只剩 1 个窗口且跨层误报，已废弃。）
+- 输出：每关一行摘要 `level3 OK  coins=8 robots=5 doors=6 fires=0 reachable=yes nocoin=yes phases=ok L→>=7`；警告逐条列出但不影响退出码。
+
+---
+
+## 4. 回放与测试（owner: codex）
+
+### 4.1 回放格式 `tests/replays/levelN.json`
+为了让 AI 能"写"出回放而非录制，步骤支持条件推进（全部确定性）：
+```json
+{
+  "level": 3,
+  "entry": "start",
+  "description": "主路线 + 全部色晶",
+import { PHYS as P, TILE } from './constants.js';
+import { parseLevel, coinId } from './level-parse.js';
+import { feet, cellX, playerBox, tileBox, overlaps } from './collide.js';
+import { createPlayer, stepPlayer, animate, EMPTY_INPUT } from './player.js';
+import { createRobots, stepRobots } from './robots.js';
+import { updateHazards, touchesFire } from './hazards.js';
+
+/** @typedef {import('./types.js').GameState} GameState */
+const levelsByGame = new WeakMap();
+const copyBest = best => Object.fromEntries(Object.entries(best).map(([index, stats]) => [index, { ...stats }]));
+
+/** @param {import('./types.js').LevelDef[]} levelDefs @param {import('./types.js').GameOptions} [opts] @returns {GameState} */
+export function createGame(levelDefs, opts = {}) {
+  const levels = levelDefs.map(parseLevel);
+  const { debug = false, startLevel = 0, progress } = opts;
+  const state = {
+    frame: 0, phase: 'playing', phaseT: 0, hitstop: 0, debug, levelIndex: startLevel, level: levels[startLevel],
+    lives: P.LIVES_START, checkpoints: {}, banked: new Set(progress?.banked),
+    pending: {}, bonusGiven: new Set(progress?.bonusGiven), unlocked: progress?.unlocked ?? 0,
+    best: copyBest(progress?.best ?? {}), quickReturn: false, transition: null, events: [], prevInput: EMPTY_INPUT,
+  };
+  levelsByGame.set(state, levels);
+  levels.forEach(({ spawns }, index) => {
+    if (spawns.coins.length && spawns.coins.every(cell => state.banked.has(coinId(index, cell)))) state.bonusGiven.add(index);
+  });
+  enter(state, startLevel, 'start');
+  return state;
+}
+
+function setPhase(state, phase) {
+  state.phase = phase;
+  state.phaseT = 0;
+}
+
+function resetWorld(state, spawn, invuln = 0) {
+  const { level, levelIndex, banked } = state;
+  const pending = state.pending[levelIndex] ?? [];
+  state.player = createPlayer(level, spawn, invuln);
+  state.robots = createRobots(level);
+  state.coins = level.spawns.coins.map(cell => {
+    const id = coinId(levelIndex, cell);
+    return { ...cell, id, x: cellX(cell.tx), y: cellX(cell.ty), banked: banked.has(id), collected: pending.includes(id) };
+  });
+  state.fires = level.spawns.fires.map((cell, index) => ({ ...cell, id: 'f' + index }));
+  state.doors = level.spawns.doors.map((cell, index) => ({ ...cell, id: 'd' + index, occupied: false }));
+  state.phaseClock = 0;
+  state.hitstop = 0;
+  updateHazards(state, false);
+}
+
+function countCoins(state) {
+  return state.coins.filter(coin => coin.banked || coin.collected).length;
+}
+
+function enter(state, index, entry, preserveStats = false, useCheckpoint = false) {
+  const level = levelsByGame.get(state)[index];
+  if (!level) throw new RangeError('Unknown level index: ' + index);
+  state.level = level;
+  state.levelIndex = index;
+  const cell = entry === 'fall' ? level.landing ?? level.start : level.start;
+  const checkpoint = useCheckpoint ? state.checkpoints[index] : null;
+  resetWorld(state, checkpoint ?? feet(cell));
+  if (!preserveStats) state.stats = { frames: 0, deaths: 0, coinsCollected: countCoins(state), coinsTotal: state.coins.length };
+  state.transition = null;
+  setPhase(state, 'playing');
+  state.events.push({ type: 'levelStart', levelIndex: index, entry });
+}
+
+/** @param {GameState} state */
+export function drainEvents(state) {
+  return state.events.splice(0);
+}
+
+/** @param {GameState} state @param {number} index @param {'select'|'fall'} [entry] */
+export function gotoLevel(state, index, entry = 'select') {
+  if (!levelsByGame.get(state)[index]) throw new RangeError('Unknown level index: ' + index);
+  state.quickReturn = false;
+  enter(state, index, entry);
+  return state;
+}
+
+/** @param {GameState} state */
+export function restartLevel(state) {
+  const index = state.levelIndex;
+  delete state.pending[index];
+  delete state.checkpoints[index];
+  state.quickReturn = false;
+  enter(state, index, 'restart');
+  return state;
+}
+
+/** @param {GameState} state */
+export function continueAfterGameOver(state) {
+  if (state.phase !== 'gameOver') return state;
+  state.lives = P.LIVES_START;
+  return restartLevel(state);
+}
+
+/** @param {GameState} state @returns {import('./types.js').Progress} */
+export function getProgress(state) {
+  return { unlocked: state.unlocked, banked: [...state.banked], bonusGiven: [...state.bonusGiven], best: copyBest(state.best) };
+}
+
+/** @param {GameState} state */
+export function advanceLevel(state) {
+  if (state.phase !== 'levelComplete') return state;
+  state.quickReturn = false;
+  if (state.levelIndex + 1 === levelsByGame.get(state).length) {
+    setPhase(state, 'victory');
+    state.events.push({ type: 'victory' });
+  } else enter(state, state.levelIndex + 1, 'start', false, true);
+  return state;
+}
+
+function bankCoins(state) {
+  const { levelIndex, coins, banked, bonusGiven, events } = state;
+  for (const coin of coins) {
+    if (!coin.collected) continue;
+    banked.add(coin.id);
+    coin.banked = true;
+    coin.collected = false;
+  }
+  delete state.pending[levelIndex];
+  if (coins.length && coins.every(coin => coin.banked) && !bonusGiven.has(levelIndex)) {
+    state.lives = Math.min(P.LIVES_MAX, state.lives + 1);
+    bonusGiven.add(levelIndex);
+    events.push({ type: 'allCoins', levelIndex }, { type: 'extraLife', lives: state.lives });
+  }
+}
+
+function complete(state) {
+  bankCoins(state);
+  const { levelIndex, stats, quickReturn } = state;
+  if (!quickReturn) {
+    const best = state.best[levelIndex];
+    state.best[levelIndex] = {
+      frames: Math.min(best?.frames ?? Infinity, stats.frames),
+      deaths: Math.min(best?.deaths ?? Infinity, stats.deaths),
+      coins: Math.max(best?.coins ?? 0, stats.coinsCollected),
+    };
+    state.unlocked = Math.max(state.unlocked, levelIndex + 1);
+  }
+  setPhase(state, 'levelComplete');
+  state.events.push({ type: 'levelComplete', levelIndex, stats: { ...stats }, quick: quickReturn });
+}
+
+/** @param {GameState} state */
+export function debugSkip(state) {
+  if (state.debug && state.phase === 'playing') complete(state);
+  return state;
+}
+
+function collect(state, box) {
+  for (const coin of state.coins) {
+    if (coin.banked || coin.collected || !overlaps(box, { x: coin.x - 10, y: coin.y - 10, w: 20, h: 20 })) continue;
+    coin.collected = true;
+    (state.pending[state.levelIndex] ??= []).push(coin.id);
+    const count = ++state.stats.coinsCollected;
+    state.events.push({ type: 'coin', id: coin.id, x: coin.x, y: coin.y, count, total: state.stats.coinsTotal });
+  }
+}
+
+function die(state, cause) {
+  const { player, stats } = state;
+  state.events.push({ type: 'death', cause, x: player.x, y: player.y });
+  state.lives--;
+  stats.deaths++;
+  state.hitstop = P.HITSTOP;
+  animate(player, 'dying');
+  setPhase(state, 'dying');
+}
+
+function stepDying(state) {
+  state.hitstop = Math.max(0, state.hitstop - 1);
+  state.player.animT++;
+  if (state.phaseT < P.DYING) return;
+  delete state.pending[state.levelIndex];
+  if (state.lives === 0) {
+    for (const coin of state.coins) coin.collected = false;
+    state.stats.coinsCollected = countCoins(state);
+    setPhase(state, 'gameOver');
+    state.events.push({ type: 'gameOver' });
+    return;
+  }
+  const spawn = state.checkpoints[state.levelIndex] ?? feet(state.level.start);
+  resetWorld(state, spawn, P.RESPAWN_INVULN);
+  state.stats.coinsCollected = countCoins(state);
+  setPhase(state, 'playing');
+  state.events.push({ type: 'respawn', x: state.player.x, y: state.player.y });
+}
+
+function stepFall(state) {
+  const fall = state.transition;
+  if (++fall.t < fall.dur) return;
+  const sameLevel = fall.from === fall.to;
+  if (sameLevel) {
+    resetWorld(state, feet(state.level.start));
+    state.transition = null;
+    setPhase(state, 'playing');
+    state.events.push({ type: 'levelStart', levelIndex: fall.to, entry: 'fall' });
+  } else enter(state, fall.to, 'fall');
+}
+
+/** @param {GameState} state @param {import('./types.js').InputState} input @returns {GameState} */
+export function step(state, input) {
+  state.frame++;
+  const action = input.action && !state.prevInput.action;
+  state.prevInput = { ...input };
+  if (state.phase === 'levelComplete' || state.phase === 'gameOver' || state.phase === 'victory') return state;
+  state.phaseT++;
+  if (state.phase === 'dying') {
+    stepDying(state);
+    return state;
+  }
+  if (state.phase === 'transition') {
+    stepFall(state);
+    return state;
+  }
+
+  state.phaseClock++;
+  state.stats.frames++;
+  updateHazards(state, true);
+  stepRobots(state.level, state.robots, state.events);
+  stepPlayer(state, input, action);
+  const { player: p, level } = state;
+  if (p.y > level.height * TILE) {
+    const from = state.levelIndex, to = Math.max(0, from - 1);
+    if (from > to) state.quickReturn = true;
+    state.transition = { kind: 'fall', from, to, t: 0, dur: P.FALL_TRANS };
+    setPhase(state, 'transition');
+    state.events.push({ type: 'fall', from, to });
+    return state;
+  }
+
+  const box = playerBox(p);
+  if (!p.hidden && !p.invuln) {
+    const inner = { x: p.x + 2, y: p.y + 4, w: 12, h: 24 };
+    if (state.robots.some(robot => overlaps(inner, robot))) die(state, 'robot');
+    else if (state.fire && touchesFire(state, box)) die(state, 'fire');
+    if (state.phase === 'dying') return state;
+  }
+  if (p.invuln) p.invuln--;
+  collect(state, box);
+  if (level.checkpoint && !state.checkpoints[state.levelIndex] && overlaps(box, tileBox(level.checkpoint))) {
+    const spawn = feet(level.checkpoint);
+    state.checkpoints[state.levelIndex] = spawn;
+    bankCoins(state);
+    state.events.push({ type: 'checkpoint', ...spawn });
+  }
+  if (level.flags.some(cell => overlaps(box, tileBox(cell)))) complete(state);
+  return state;
+}
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createGame, advanceLevel, drainEvents } from '../src/core/index.js';
+import { game, flat, level, place, tick } from './fixtures/levels.js';
+
+const fall = state => {
+  state.player.y = state.level.height * 32 + 1;
+  tick(state);
+};
+
+test('bottom fall returns to previous L, keeps pending and advances to saved checkpoint', () => {
+  const old = level(['.S.|R|...L.>', '############']);
+  const state = createGame([old, flat], { startLevel: 1, progress: { unlocked: 1 } });
+  state.checkpoints[1] = { x: 240, y: 96 };
+  place(state, 4);
+  tick(state);
+  fall(state);
+  assert.equal(state.lives, 10);
+  assert.deepEqual(state.pending[1], ['L2:c4,2']);
+  assert.deepEqual(state.transition, { kind: 'fall', from: 1, to: 0, t: 0, dur: 40 });
+  tick(state, '', 39);
+  assert.equal(state.phase, 'transition');
+  tick(state);
+  assert.equal(state.player.x, 296);
+  assert.equal(state.quickReturn, true);
+  assert.deepEqual(drainEvents(state).at(-1), { type: 'levelStart', entry: 'fall', levelIndex: 0 });
+  place(state, 4, 0);
+  tick(state, '', 46);
+  assert.equal(state.quickReturn, true);
+  place(state, 11, 0);
+  tick(state);
+  assert.equal(drainEvents(state).at(-1).quick, true);
+  assert.equal(state.best[0], undefined);
+  assert.equal(state.unlocked, 1);
+  advanceLevel(state);
+  assert.equal(state.player.x, 232);
+  assert.equal(state.quickReturn, false);
+  assert.equal(state.coins[0].collected, true);
+  assert.equal(state.stats.frames, 0);
+});
+
+test('first level drops back to S with same stats and still shows first clear', () => {
+  const state = game();
+  place(state, 4);
+  tick(state);
+  fall(state);
+  const stats = { ...state.stats };
+  tick(state, '', 40);
+  assert.equal(state.player.x, 40);
+  assert.equal(state.quickReturn, false);
+  assert.deepEqual(state.stats, stats);
+  assert.equal(state.coins[0].collected, true);
+  place(state, 11);
+  tick(state);
+  assert.equal(drainEvents(state).at(-1).quick, false);
+});
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { lintLevel } from '../scripts/lint-levels.mjs';
+import { level } from './fixtures/levels.js';
+
+function map(cells = {}, options = {}) {
+  const rows = Array.from({ length: 20 }, (_, y) => Array(40).fill(y === 19 ? '#' : '.'));
+  for (const [coord, ch] of Object.entries({ '1,18': 'S', '34,18': 'L', '38,18': '>', ...cells })) {
+    const [x, y] = coord.split(',').map(Number);
+    rows[y][x] = ch;
+  }
+  return level(rows.map(row => row.join('')), options);
+}
+
+test('lint baseline, spawn requirement and nocoin route', () => {
+  const result = lintLevel(map());
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.reachable, true);
+  assert.equal(result.nocoin, true);
+  assert.equal(result.landingDistance, 4);
+  assert.match(lintLevel(map({ '1,18': '.' })).errors.join(), /one S/);
+  const blocked = lintLevel(map({ '20,18': 'c' }));
+  assert.equal(blocked.reachable, true);
+  assert.equal(blocked.nocoin, false);
+  assert.match(blocked.errors.join(), /nocoin/);
+});
+
+test('landing distance and nearby unreachable pigment are checked separately', () => {
+  assert.match(lintLevel(map({ '34,18': '.', '6,18': 'L' })).errors.join(), /exceeds 25/);
+  const medium = lintLevel(map({ '34,18': '.', '21,18': 'L' }));
+  assert.deepEqual(medium.errors, []);
+  assert.match(medium.warnings.join(), /exceeds 12/);
+  assert.match(lintLevel(map({ '34,16': 'c' })).errors.join(), /Unreachable coin near L/);
+});
+
+test('adjacent fire, mixed fire groups and robot phase deadlock', () => {
+  assert.match(lintLevel(map({ '20,18': 'D', '21,18': 'F' })).errors.join(), /horizontally adjacent/);
+  assert.match(lintLevel(map({ '20,18': 'D', '18,18': 'F', '22,18': 'f' })).errors.join(), /both A and B/);
+  assert.match(lintLevel(map({ '20,18': 'D', '21,18': '|', '22,18': 'R', '23,18': '|' })).errors.join(), /Phase deadlock/);
+});
+
+test('default wind + fire A has three valid windows per half; fire on another row is unrelated', () => {
+  const result = lintLevel(map({ '20,18': 'D', '18,18': 'F', '22,16': 'f', '22,17': '#' }, { mechanics: ['wind'] }));
+  assert.deepEqual(result.errors, []);
+  assert.equal(result.phases, true);
+  assert.deepEqual(result.phaseWindows, [{ tx: 20, ty: 18, groups: ['A'], windows: [3, 3] }]);
+});
+9:const supported = (level, x, y) => isSolid(kindAt(level, x, y + 1)) || isLadderTop(level, x, y + 1);
+14:export async function loadLevelDefs() {
+19:function search(level, start, blockCoins = false) {
+28:    while (open(x, y) && !ladder(x, y) && !supported(level, x, y)) {
+43:function clearRow(level, anchor, x, y) {
+44:  if (y !== anchor.ty || Math.abs(x - anchor.tx) > 2) return false;
+45:  for (let between = Math.floor(Math.min(x, anchor.tx)) + 1; between < Math.max(x, anchor.tx); between++) {
+51:function robotNearRange(robot, { tx, ty }, padding) {
+57:function phaseWindows(level, robots, anchors, errors) {
+58:  const samples = anchors.map(anchor => {
+59:    const groups = [...new Set(level.spawns.fires.filter(f => clearRow(level, anchor, f.tx, f.ty)).map(f => f.group))];
+60:    if (groups.length === 2) errors.push('Phase deadlock at ' + label(anchor) + ': both A and B fires');
+61:    return { ...anchor, groups, windows: [0, 0], run: 0 };
+91:export function lintLevel(def, { final = def.colorKey === 'all', seenIds } = {}) {
+93:  const result = { errors, warnings, reachable: false, nocoin: false, phases: false, phaseWindows: [], landingDistance: null };
+115:  const { start, landing, checkpoint, flags, spawns } = level;
+119:  const anchors = [...spawns.doors];
+125:      if (/[DRFf]/.test(ch) && !isSolid(below)) errors.push(ch + ' requires solid support at ' + label(cell));
+133:      if (top) anchors.push({ tx, ty: ty - 1 });
+134:      if (bottom) anchors.push(cell);
+144:  for (const [name, cell] of [['S', start], ['L', landing], ['K', checkpoint]]) {
+148:      && supported(level, x, ty) && kindAt(level, x, ty + 1) !== K.ICE;
+149:    if (!supported(level, tx, ty)) errors.push(name + ' requires support at ' + label(cell));
+159:      result.landingDistance = distance;
+168:      if (landing && Math.abs(landing.tx - coin.tx) + Math.abs(landing.ty - coin.ty) <= 3) {
+175:  result.phaseWindows = phaseWindows(level, robots, anchors, errors);
+180:async function main() {
+191:      ...(result.landingDistance === null ? [] : ['L→>=' + result.landingDistance]));
+{
+  "name": "four-color-theorem-v2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs . --port 5173",
+    "preview": "node scripts/serve.mjs dist --port 5174",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/core/**\" --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=70 \"tests/**/*.test.mjs\"",
+    "lint": "node scripts/lint-levels.mjs",
+    "build": "node scripts/lint-levels.mjs && node scripts/build.mjs"
+  }
+}
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command 'Get-Content scripts/lint-levels.mjs
+Get-Content tests/replays.test.mjs,tests/fixtures/levels.js
+Get-ChildItem .ai-handoff/runs/20261209-2246-v2-build/cards' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 799ms:
+import { pathToFileURL } from 'node:url';
+import { existsSync } from 'node:fs';
+import { TILE, TILE_KIND as K } from '../src/core/constants.js';
+import { LEGEND, parseLevel } from '../src/core/level-parse.js';
+import { kindAt, isSolid, isLadderTop, tile } from '../src/core/collide.js';
+import { createRobots, stepRobots } from '../src/core/robots.js';
+import { windAt, fireAt } from '../src/core/hazards.js';
+
+const supported = (level, x, y) => isSolid(kindAt(level, x, y + 1)) || isLadderTop(level, x, y + 1);
+const key = (x, y) => x + ',' + y;
+const label = ({ tx, ty }) => '(' + tx + ',' + ty + ')';
+const entry = new URL('../src/levels/index.js', import.meta.url);
+
+export async function loadLevelDefs() {
+  if (!existsSync(entry)) throw new Error('Missing src/levels/index.js. Add the level definitions before running this command.');
+  return (await import(entry.href)).default;
+}
+
+function search(level, start, blockCoins = false) {
+  const distance = new Map(), visited = new Set();
+  const { rows } = level.def;
+  const open = (x, y) => x >= 0 && x < level.width && y >= 0 && y < level.height
+    && !isSolid(kindAt(level, x, y)) && (!blockCoins || rows[y][x] !== 'c');
+  const ladder = (x, y) => kindAt(level, x, y) === K.LADDER;
+  const queue = [[start.tx, start.ty, 0]];
+  for (let i = 0; i < queue.length; i++) {
+    let [x, y, steps] = queue[i];
+    while (open(x, y) && !ladder(x, y) && !supported(level, x, y)) {
+      visited.add(key(x, y));
+      y++;
+    }
+    const id = key(x, y);
+    if (!open(x, y) || distance.has(id)) continue;
+    distance.set(id, steps);
+    visited.add(id);
+    queue.push([x - 1, y, steps + 1], [x + 1, y, steps + 1]);
+    if (ladder(x, y) && (ladder(x, y - 1) || isLadderTop(level, x, y))) queue.push([x, y - 1, steps + 1]);
+    if (ladder(x, y) || ladder(x, y + 1)) queue.push([x, y + 1, steps + 1]);
+  }
+  return { visited, flagDistance: Math.min(...level.flags.map(({ tx, ty }) => distance.get(key(tx, ty)) ?? Infinity)) };
+}
+
+function clearRow(level, anchor, x, y) {
+  if (y !== anchor.ty || Math.abs(x - anchor.tx) > 2) return false;
+  for (let between = Math.floor(Math.min(x, anchor.tx)) + 1; between < Math.max(x, anchor.tx); between++) {
+    if (isSolid(kindAt(level, between, y))) return false;
+  }
+  return true;
+}
+
+function robotNearRange(robot, { tx, ty }, padding) {
+  return tile(robot.y) === ty
+    && (tx + padding + 1) * TILE > robot.minX + robot.w / 2
+    && (tx - padding) * TILE <= robot.maxX + robot.w / 2;
+}
+
+function phaseWindows(level, robots, anchors, errors) {
+  const samples = anchors.map(anchor => {
+    const groups = [...new Set(level.spawns.fires.filter(f => clearRow(level, anchor, f.tx, f.ty)).map(f => f.group))];
+    if (groups.length === 2) errors.push('Phase deadlock at ' + label(anchor) + ': both A and B fires');
+    return { ...anchor, groups, windows: [0, 0], run: 0 };
+  });
+  const robotEvents = [];
+  for (let frame = 0; frame < 1200; frame++) {
+    const half = Math.floor(frame / 600);
+    const gust = level.wind && windAt(level.wind, frame).phase === 'gust';
+    const hotA = level.fire && fireAt(level.fire, frame, 'A').phase === 'on';
+    const hotB = level.fire && fireAt(level.fire, frame, 'B').phase === 'on';
+    for (const sample of samples) {
+      const safe = !gust && !(hotA && sample.groups.includes('A')) && !(hotB && sample.groups.includes('B'))
+        && !robots.some(robot => clearRow(level, sample, (robot.x + robot.w / 2) / TILE - 0.5, tile(robot.y)));
+      sample.run = safe ? sample.run + 1 : 0;
+      if (sample.run === 30) sample.windows[half]++;
+      if (frame % 600 === 599) {
+        // A continuously safe half has ample time for multiple independent crossings.
+        if (sample.run === 600) sample.windows[half] = 2;
+        sample.run = 0;
+      }
+    }
+    stepRobots(level, robots, robotEvents);
+    robotEvents.length = 0;
+  }
+  for (const sample of samples) {
+    if (sample.windows.some(count => count < 2)) errors.push('Phase deadlock at ' + label(sample) + ': windows ' + sample.windows.join('/'));
+  }
+  return samples.map(({ run, ...sample }) => sample);
+}
+
+/** @param {import('../src/core/types.js').LevelDef} def
+ * @param {{final?:boolean,seenIds?:Set<string>}} [options] */
+export function lintLevel(def, { final = def.colorKey === 'all', seenIds } = {}) {
+  const errors = [], warnings = [];
+  const result = { errors, warnings, reachable: false, nocoin: false, phases: false, phaseWindows: [], landingDistance: null };
+  const { rows } = def;
+  if (rows.length !== 20) errors.push('Expected 20 rows');
+  const width = rows[0]?.length;
+  if (final ? !(width >= 40 && width <= 60) : width !== 40) errors.push('Invalid level width');
+  if (rows.some(row => row.length !== width)) errors.push('Rows must have equal widths');
+  if (rows.some(row => [...row].some(ch => !LEGEND.includes(ch)))) errors.push('Invalid map character');
+  if (seenIds?.has(def.id)) errors.push('Duplicate level id: ' + def.id);
+  seenIds?.add(def.id);
+  if ([...(def.note ?? '')].length > 25 || !def.noteEn?.trim()) errors.push('Expected note of at most 25 characters and nonempty noteEn');
+  if (rows[0] && /[HDR|cFfSLK>]/.test(rows[0])) errors.push('Row 0 must have no entities');
+  const markers = rows.join('');
+  const count = ch => [...markers].filter(c => c === ch).length;
+  if (count('S') !== 1) errors.push('Expected exactly one S');
+  if (final ? count('L') > 1 : count('L') !== 1) errors.push('Invalid L count');
+  if (count('K') > 1) errors.push('Expected at most one K');
+  if (!count('>')) errors.push('Expected a flag');
+  if (def.fire != null && !/[Ff]/.test(markers)) errors.push('Fire parameters require F/f');
+  if (def.wind != null && !def.mechanics?.includes('wind')) errors.push('Wind parameters require the wind mechanic');
+  if (errors.length) return result;
+
+  const level = parseLevel(def);
+  const { start, landing, checkpoint, flags, spawns } = level;
+  if (flags.some((f, i) => f.tx !== flags[0].tx || f.ty !== flags[0].ty + i)) errors.push('Flags must form a continuous vertical strip');
+
+  const robots = createRobots(level);
+  const anchors = [...spawns.doors];
+  for (let ty = 0; ty < level.height; ty++) {
+    if (/~{9}/.test(rows[ty])) warnings.push('Ice run exceeds 8 tiles in row ' + ty);
+    for (let tx = 0; tx < width; tx++) {
+      const ch = rows[ty][tx], cell = { tx, ty };
+      const below = kindAt(level, tx, ty + 1);
+      if (/[DRFf]/.test(ch) && !isSolid(below)) errors.push(ch + ' requires solid support at ' + label(cell));
+      if (ch === 'D') {
+        if (/[Ff]/.test((rows[ty][tx - 1] ?? '') + (rows[ty][tx + 1] ?? ''))) errors.push('Fire horizontally adjacent to D at ' + label(cell));
+        if (below === K.ICE) warnings.push('Ice below D at ' + label(cell));
+      }
+      if (ch !== 'H') continue;
+      const top = isLadderTop(level, tx, ty);
+      const bottom = below !== K.LADDER;
+      if (top) anchors.push({ tx, ty: ty - 1 });
+      if (bottom) anchors.push(cell);
+      if ((top || bottom) && (spawns.fires.some(f => f.ty === ty && Math.abs(f.tx - tx) <= 2)
+          || robots.some(robot => robotNearRange(robot, cell, 2)))) warnings.push('Hazard near ladder end at ' + label(cell));
+    }
+  }
+
+  const searchStart = search(level, start);
+  result.reachable = Number.isFinite(searchStart.flagDistance);
+  result.nocoin = Number.isFinite(search(level, start, true).flagDistance);
+  if (!result.nocoin) errors.push('S cannot reach flag with coins treated as walls (nocoin)');
+  for (const [name, cell] of [['S', start], ['L', landing], ['K', checkpoint]]) {
+    if (!cell) continue;
+    const { tx, ty } = cell;
+    const safeStand = x => x >= 0 && x < width && !isSolid(kindAt(level, x, ty))
+      && supported(level, x, ty) && kindAt(level, x, ty + 1) !== K.ICE;
+    if (!supported(level, tx, ty)) errors.push(name + ' requires support at ' + label(cell));
+    if (!safeStand(tx) || !(safeStand(tx - 1) || safeStand(tx + 1))) {
+      const findings = level.wind || def.mechanics?.includes('ice') ? warnings : errors;
+      findings.push(name + ' needs a non-ice standing surface at least 2 tiles wide');
+    }
+    if (spawns.fires.some(f => clearRow(level, cell, f.tx, f.ty))) errors.push('Fire too close to ' + name);
+    if (robots.some(robot => robotNearRange(robot, cell, 1))) errors.push('Robot patrol too close to ' + name);
+    const distance = name === 'S' ? searchStart.flagDistance : search(level, cell).flagDistance;
+    if (!Number.isFinite(distance)) errors.push(name + ' cannot reach flag');
+    if (name === 'L' && !final) {
+      result.landingDistance = distance;
+      if (distance > 25) errors.push('Lâ†’> exceeds 25 steps');
+      else if (distance > 12) warnings.push('Lâ†’> exceeds 12 steps');
+    }
+  }
+  for (const coin of spawns.coins) {
+    const reachable = searchStart.visited.has(key(coin.tx, coin.ty));
+    if (!reachable) {
+      warnings.push('Unreachable coin at ' + label(coin));
+      if (landing && Math.abs(landing.tx - coin.tx) + Math.abs(landing.ty - coin.ty) <= 3) {
+        errors.push('Unreachable coin near L at ' + label(coin));
+      }
+    }
+    if (!Number.isFinite(search(level, coin).flagDistance)) warnings.push('Coin cannot return to flag at ' + label(coin));
+  }
+  const before = errors.length;
+  result.phaseWindows = phaseWindows(level, robots, anchors, errors);
+  result.phases = errors.length === before;
+  return result;
+}
+
+async function main() {
+  const defs = await loadLevelDefs();
+  const seenIds = new Set();
+  for (const [index, def] of defs.entries()) {
+    const result = lintLevel(def, { final: index === 4, seenIds });
+    const counts = ['c', 'R', 'D', '[Ff]'].map(pattern => [...def.rows.join('').matchAll(new RegExp(pattern, 'g'))].length);
+    const [coins, robots, doors, fires] = counts;
+    const yes = value => value ? 'yes' : 'no';
+    console.log('level' + (index + 1), result.errors.length ? 'ERROR' : 'OK', ' coins=' + coins,
+      'robots=' + robots, 'doors=' + doors, 'fires=' + fires, 'reachable=' + yes(result.reachable),
+      'nocoin=' + yes(result.nocoin), 'phases=' + (result.phases ? 'ok' : 'fail'),
+      ...(result.landingDistance === null ? [] : ['Lâ†’>=' + result.landingDistance]));
+    for (const warning of result.warnings) console.warn('  warning: ' + warning);
+    for (const error of result.errors) console.error('  error: ' + error);
+    if (result.errors.length) process.exitCode = 1;
+  }
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  main().catch(error => { console.error(error.message); process.exitCode = 1; });
+}
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+import levels from '../src/levels/index.js';
+import { advanceLevel, createGame, createReplayDriver, drainEvents, runReplay, step } from '../src/core/index.js';
+
+const directory = new URL('./replays/', import.meta.url);
+const files = readdirSync(directory).filter(file => file.endsWith('.json'));
+const load = file => JSON.parse(readFileSync(new URL(file, directory), 'utf8'));
+
+test('every level has an all-crystal replay and a zero-crystal replay', () => {
+  for (const [index] of levels.entries()) {
+    const level = index + 1;
+    for (const [suffix, coins] of [['', 'all'], ['-nocoin', 0]]) {
+      const replay = load('level' + level + suffix + '.json');
+      assert.equal(replay.level, level);
+      assert.equal(replay.expect.coins, coins);
+      assert.equal(replay.expect.event, 'levelComplete');
+    }
+  }
+});
+
+function playFrameByFrame(replay) {
+  const state = createGame(levels, { startLevel: replay.level - 1 });
+  const driver = createReplayDriver(replay);
+  const events = drainEvents(state);
+  while (state.phase === 'playing' && state.frame < replay.expect.maxFrames) {
+    const input = driver.nextInput(state);
+    assert.ok(input, driver.error ?? 'Replay ended before the flag');
+    step(state, input);
+    events.push(...drainEvents(state));
+  }
+  assert.equal(state.phase, 'levelComplete');
+  return { state, events };
+}
+
+for (const file of files) {
+  test(file + ' completes successfully', () => {
+    const replay = load(file);
+    const collectAll = replay.expect.coins === 'all';
+    const { trace, ...result } = runReplay(levels, replay, { trace: collectAll });
+    assert.ok(result.ok, result.reason);
+    const complete = result.events.at(-1);
+    assert.equal(complete.type, 'levelComplete');
+    assert.equal(complete.levelIndex, replay.level - 1);
+    assert.equal(complete.quick, false);
+    if (collectAll) {
+      const pickups = trace.slice(0, -1).flatMap(frame => frame.events.filter(event => event.type === 'coin'));
+      assert.equal(pickups.length, result.stats.coinsTotal);
+    }
+    if (file === 'level1.json' || file === 'level5.json') {
+      const { state, events } = playFrameByFrame(replay);
+      assert.deepEqual({ ok: true, frames: state.frame, events, stats: state.stats }, result);
+      if (file === 'level5.json') {
+        advanceLevel(state);
+        assert.equal(state.phase, 'victory');
+        assert.deepEqual(drainEvents(state), [{ type: 'victory' }]);
+      }
+    }
+  });
+}
+import { createGame, step } from '../../src/core/index.js';
+
+export function level(rows, props = {}) {
+  return { id: 'fixture', name: 'Fixture', nameEn: 'Fixture', colorKey: 'moss',
+    mechanics: [], note: 'Fixture', noteEn: 'Fixture', rows, ...props };
+}
+export const flat = level(['............', '............', '.S..c.D..L.>', '############']);
+export const ladder = level(['............', '....H.......', '....H.......', '.S..H......>', '############']);
+export const robot = level(['............', '............', '.S..|R.D.|.>', '############']);
+export const fire = level(['............', '............', '.S..F...f..>', '############'], { mechanics: ['fire'] });
+export const windy = level(flat.rows, { mechanics: ['wind'] });
+
+export function tick(state, hold = '', frames = 1) {
+  const input = { left: hold.includes('L'), right: hold.includes('R'), up: hold.includes('U'),
+    down: hold.includes('D'), action: hold.includes('A') };
+  for (let i = 0; i < frames; i++) step(state, input);
+  return state;
+}
+
+export function place(state, tx, ty = 2, dx = 0) {
+  const p = state.player;
+  p.x = tx * 32 + 8 + dx;
+  p.y = (ty + 1) * 32 - 28;
+  p.vx = p.vy = 0;
+  return p;
+}
+
+export function until(state, condition, hold = '', max = 300) {
+  for (let i = 0; i < max; i++) {
+    if (condition(state)) return i;
+    tick(state, hold);
+  }
+  throw new Error('Condition failed at frame ' + state.frame);
+}
+
+export const game = (def = flat, opts) => createGame([def], opts);
+
+
+    Directory: C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2\.ai-handoff\runs\20261209-2246
+    -v2-build\cards
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----         12/9/2026  11:36 PM           2713 claude-frontend.md                                                   
+-a----         12/9/2026  11:22 PM            716 codex-core.md                                                        
+-a----         12/9/2026  11:28 PM            688 codex-replays.md                                                     
+
+
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+apply patch
+patch: completed
+C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2\scripts\lint-levels.mjs
+C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2\src\core\game.js
+diff --git a/FourColorTheoremV2/scripts/lint-levels.mjs b/FourColorTheoremV2/scripts/lint-levels.mjs
+index 45a257d93b24e9537cac01e3c0a76c5e44d946be..9db0d28c7f1f4233b4b8174aab6ea498c92675f3
+--- a/FourColorTheoremV2/scripts/lint-levels.mjs
++++ b/FourColorTheoremV2/scripts/lint-levels.mjs
+@@ -147,6 +147,15 @@
+     const safeStand = x => x >= 0 && x < width && !isSolid(kindAt(level, x, ty))
+       && supported(level, x, ty) && kindAt(level, x, ty + 1) !== K.ICE;
+     if (!supported(level, tx, ty)) errors.push(name + ' requires support at ' + label(cell));
++    for (const direction of [-1, 1]) {
++      for (let offset = 1; offset <= 3; offset++) {
++        const x = tx + offset * direction;
++        if (x < 0 || x >= width || isSolid(kindAt(level, x, ty))) break;
++        let y = ty;
++        while (y < level.height && !supported(level, x, y)) y++;
++        if (y === level.height) errors.push('Bottomless pit near ' + name + ' at ' + label(cell) + ' via ' + label({ tx: x, ty }));
++      }
++    }
+     if (!safeStand(tx) || !(safeStand(tx - 1) || safeStand(tx + 1))) {
+       const findings = level.wind || def.mechanics?.includes('ice') ? warnings : errors;
+       findings.push(name + ' needs a non-ice standing surface at least 2 tiles wide');
+diff --git a/FourColorTheoremV2/src/core/game.js b/FourColorTheoremV2/src/core/game.js
+index 13cc2f086de47abca6cad1381c0cfcd65211b3b2..047f733f14784632a19a266318c644155450e783
+--- a/FourColorTheoremV2/src/core/game.js
++++ b/FourColorTheoremV2/src/core/game.js
+@@ -7,6 +7,7 @@
+ 
+ /** @typedef {import('./types.js').GameState} GameState */
+ const levelsByGame = new WeakMap();
++const fallSpawnByGame = new WeakMap();
+ const copyBest = best => Object.fromEntries(Object.entries(best).map(([index, stats]) => [index, { ...stats }]));
+ 
+ /** @param {import('./types.js').LevelDef[]} levelDefs @param {import('./types.js').GameOptions} [opts] @returns {GameState} */
+@@ -58,6 +59,8 @@
+   state.level = level;
+   state.levelIndex = index;
+   const cell = entry === 'fall' ? level.landing ?? level.start : level.start;
++  if (entry === 'fall') fallSpawnByGame.set(state, feet(cell));
++  else fallSpawnByGame.delete(state);
+   const checkpoint = useCheckpoint ? state.checkpoints[index] : null;
+   resetWorld(state, checkpoint ?? feet(cell));
+   if (!preserveStats) state.stats = { frames: 0, deaths: 0, coinsCollected: countCoins(state), coinsTotal: state.coins.length };
+@@ -182,7 +185,7 @@
+     state.events.push({ type: 'gameOver' });
+     return;
+   }
+-  const spawn = state.checkpoints[state.levelIndex] ?? feet(state.level.start);
++  const spawn = fallSpawnByGame.get(state) ?? state.checkpoints[state.levelIndex] ?? feet(state.level.start);
+   resetWorld(state, spawn, P.RESPAWN_INVULN);
+   state.stats.coinsCollected = countCoins(state);
+   setPhase(state, 'playing');
+@@ -194,6 +197,7 @@
+   if (++fall.t < fall.dur) return;
+   const sameLevel = fall.from === fall.to;
+   if (sameLevel) {
++    fallSpawnByGame.delete(state);
+     resetWorld(state, feet(state.level.start));
+     state.transition = null;
+     setPhase(state, 'playing');
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+apply patch
+patch: completed
+C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2\tests\fall.test.mjs
+C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2\tests\lint.test.mjs
+diff --git a/FourColorTheoremV2/scripts/lint-levels.mjs b/FourColorTheoremV2/scripts/lint-levels.mjs
+index 45a257d93b24e9537cac01e3c0a76c5e44d946be..9db0d28c7f1f4233b4b8174aab6ea498c92675f3
+--- a/FourColorTheoremV2/scripts/lint-levels.mjs
++++ b/FourColorTheoremV2/scripts/lint-levels.mjs
+@@ -147,6 +147,15 @@
+     const safeStand = x => x >= 0 && x < width && !isSolid(kindAt(level, x, ty))
+       && supported(level, x, ty) && kindAt(level, x, ty + 1) !== K.ICE;
+     if (!supported(level, tx, ty)) errors.push(name + ' requires support at ' + label(cell));
++    for (const direction of [-1, 1]) {
++      for (let offset = 1; offset <= 3; offset++) {
++        const x = tx + offset * direction;
++        if (x < 0 || x >= width || isSolid(kindAt(level, x, ty))) break;
++        let y = ty;
++        while (y < level.height && !supported(level, x, y)) y++;
++        if (y === level.height) errors.push('Bottomless pit near ' + name + ' at ' + label(cell) + ' via ' + label({ tx: x, ty }));
++      }
++    }
+     if (!safeStand(tx) || !(safeStand(tx - 1) || safeStand(tx + 1))) {
+       const findings = level.wind || def.mechanics?.includes('ice') ? warnings : errors;
+       findings.push(name + ' needs a non-ice standing surface at least 2 tiles wide');
+diff --git a/FourColorTheoremV2/src/core/game.js b/FourColorTheoremV2/src/core/game.js
+index 13cc2f086de47abca6cad1381c0cfcd65211b3b2..047f733f14784632a19a266318c644155450e783
+--- a/FourColorTheoremV2/src/core/game.js
++++ b/FourColorTheoremV2/src/core/game.js
+@@ -7,6 +7,7 @@
+ 
+ /** @typedef {import('./types.js').GameState} GameState */
+ const levelsByGame = new WeakMap();
++const fallSpawnByGame = new WeakMap();
+ const copyBest = best => Object.fromEntries(Object.entries(best).map(([index, stats]) => [index, { ...stats }]));
+ 
+ /** @param {import('./types.js').LevelDef[]} levelDefs @param {import('./types.js').GameOptions} [opts] @returns {GameState} */
+@@ -58,6 +59,8 @@
+   state.level = level;
+   state.levelIndex = index;
+   const cell = entry === 'fall' ? level.landing ?? level.start : level.start;
++  if (entry === 'fall') fallSpawnByGame.set(state, feet(cell));
++  else fallSpawnByGame.delete(state);
+   const checkpoint = useCheckpoint ? state.checkpoints[index] : null;
+   resetWorld(state, checkpoint ?? feet(cell));
+   if (!preserveStats) state.stats = { frames: 0, deaths: 0, coinsCollected: countCoins(state), coinsTotal: state.coins.length };
+@@ -182,7 +185,7 @@
+     state.events.push({ type: 'gameOver' });
+     return;
+   }
+-  const spawn = state.checkpoints[state.levelIndex] ?? feet(state.level.start);
++  const spawn = fallSpawnByGame.get(state) ?? state.checkpoints[state.levelIndex] ?? feet(state.level.start);
+   resetWorld(state, spawn, P.RESPAWN_INVULN);
+   state.stats.coinsCollected = countCoins(state);
+   setPhase(state, 'playing');
+@@ -194,6 +197,7 @@
+   if (++fall.t < fall.dur) return;
+   const sameLevel = fall.from === fall.to;
+   if (sameLevel) {
++    fallSpawnByGame.delete(state);
+     resetWorld(state, feet(state.level.start));
+     state.transition = null;
+     setPhase(state, 'playing');
+diff --git a/FourColorTheoremV2/tests/fall.test.mjs b/FourColorTheoremV2/tests/fall.test.mjs
+index 2326db4beed5393c53e9394ad5e9de4b38c8c9f6..2bc1cf0242204333f7c5b83e1bb3abf97ce18367
+--- a/FourColorTheoremV2/tests/fall.test.mjs
++++ b/FourColorTheoremV2/tests/fall.test.mjs
+@@ -1,6 +1,6 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+-import { createGame, advanceLevel, drainEvents } from '../src/core/index.js';
++import { createGame, advanceLevel, drainEvents, restartLevel } from '../src/core/index.js';
+ import { game, flat, level, place, tick } from './fixtures/levels.js';
+ 
+ const fall = state => {
+@@ -54,3 +54,29 @@
+   tick(state);
+   assert.equal(drainEvents(state).at(-1).quick, false);
+ });
++
++test('death on a fall return respawns at L until the current page is restarted', () => {
++  const old = level(['.S.|R|.K.L.>', '############']);
++  const state = createGame([old, flat], { startLevel: 1 });
++  state.checkpoints[0] = { x: 240, y: 32 };
++  fall(state);
++  tick(state, '', 40);
++  const landing = { x: state.player.x, y: state.player.y };
++  assert.equal(landing.x, 296);
++
++  place(state, 4, 0);
++  tick(state);
++  assert.equal(state.phase, 'dying');
++  tick(state, '', 45);
++  assert.equal(state.phase, 'playing');
++  assert.deepEqual(drainEvents(state).at(-1), { type: 'respawn', ...landing });
++  assert.equal(state.quickReturn, true);
++
++  restartLevel(state);
++  assert.equal(state.levelIndex, 0);
++  assert.equal(state.quickReturn, false);
++  assert.equal(state.player.x, 40);
++  place(state, 4, 0);
++  tick(state, '', 46);
++  assert.equal(state.player.x, 40);
++});
+diff --git a/FourColorTheoremV2/tests/lint.test.mjs b/FourColorTheoremV2/tests/lint.test.mjs
+index 0408453f27067b2c485986854508b9f5b1774f31..fa2b71fac84347c66de76f16be762a68f978a701
+--- a/FourColorTheoremV2/tests/lint.test.mjs
++++ b/FourColorTheoremV2/tests/lint.test.mjs
+@@ -25,6 +25,23 @@
+   assert.match(blocked.errors.join(), /nocoin/);
+ });
+ 
++test('bottomless pits within three tiles of S, L or K are errors', () => {
++  const cells = { '14,18': 'K' };
++  for (const [name, x] of [['S', 1], ['L', 34], ['K', 14]]) {
++    const pit = (x + (name === 'S' ? -1 : 3)) + ',19';
++    const result = lintLevel(map({ ...cells, [pit]: '.' }));
++    assert.match(result.errors.join('\n'), new RegExp('Bottomless pit near ' + name));
++  }
++});
++
++test('spawn safety permits a supported drop and a pit behind a wall', () => {
++  const result = lintLevel(map({
++    '1,18': '.', '1,17': 'S', '1,18': '#', '2,18': '#',
++    '0,17': '#', '0,19': '.',
++  }));
++  assert.deepEqual(result.errors, []);
++});
++
+ test('landing distance and nearby unreachable pigment are checked separately', () => {
+   assert.match(lintLevel(map({ '34,18': '.', '6,18': 'L' })).errors.join(), /exceeds 25/);
+   const medium = lintLevel(map({ '34,18': '.', '21,18': 'L' }));
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+apply patch
+patch: completed
+C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2\tests\lint.test.mjs
+diff --git a/FourColorTheoremV2/scripts/lint-levels.mjs b/FourColorTheoremV2/scripts/lint-levels.mjs
+index 45a257d93b24e9537cac01e3c0a76c5e44d946be..9db0d28c7f1f4233b4b8174aab6ea498c92675f3
+--- a/FourColorTheoremV2/scripts/lint-levels.mjs
++++ b/FourColorTheoremV2/scripts/lint-levels.mjs
+@@ -147,6 +147,15 @@
+     const safeStand = x => x >= 0 && x < width && !isSolid(kindAt(level, x, ty))
+       && supported(level, x, ty) && kindAt(level, x, ty + 1) !== K.ICE;
+     if (!supported(level, tx, ty)) errors.push(name + ' requires support at ' + label(cell));
++    for (const direction of [-1, 1]) {
++      for (let offset = 1; offset <= 3; offset++) {
++        const x = tx + offset * direction;
++        if (x < 0 || x >= width || isSolid(kindAt(level, x, ty))) break;
++        let y = ty;
++        while (y < level.height && !supported(level, x, y)) y++;
++        if (y === level.height) errors.push('Bottomless pit near ' + name + ' at ' + label(cell) + ' via ' + label({ tx: x, ty }));
++      }
++    }
+     if (!safeStand(tx) || !(safeStand(tx - 1) || safeStand(tx + 1))) {
+       const findings = level.wind || def.mechanics?.includes('ice') ? warnings : errors;
+       findings.push(name + ' needs a non-ice standing surface at least 2 tiles wide');
+diff --git a/FourColorTheoremV2/src/core/game.js b/FourColorTheoremV2/src/core/game.js
+index 13cc2f086de47abca6cad1381c0cfcd65211b3b2..047f733f14784632a19a266318c644155450e783
+--- a/FourColorTheoremV2/src/core/game.js
++++ b/FourColorTheoremV2/src/core/game.js
+@@ -7,6 +7,7 @@
+ 
+ /** @typedef {import('./types.js').GameState} GameState */
+ const levelsByGame = new WeakMap();
++const fallSpawnByGame = new WeakMap();
+ const copyBest = best => Object.fromEntries(Object.entries(best).map(([index, stats]) => [index, { ...stats }]));
+ 
+ /** @param {import('./types.js').LevelDef[]} levelDefs @param {import('./types.js').GameOptions} [opts] @returns {GameState} */
+@@ -58,6 +59,8 @@
+   state.level = level;
+   state.levelIndex = index;
+   const cell = entry === 'fall' ? level.landing ?? level.start : level.start;
++  if (entry === 'fall') fallSpawnByGame.set(state, feet(cell));
++  else fallSpawnByGame.delete(state);
+   const checkpoint = useCheckpoint ? state.checkpoints[index] : null;
+   resetWorld(state, checkpoint ?? feet(cell));
+   if (!preserveStats) state.stats = { frames: 0, deaths: 0, coinsCollected: countCoins(state), coinsTotal: state.coins.length };
+@@ -182,7 +185,7 @@
+     state.events.push({ type: 'gameOver' });
+     return;
+   }
+-  const spawn = state.checkpoints[state.levelIndex] ?? feet(state.level.start);
++  const spawn = fallSpawnByGame.get(state) ?? state.checkpoints[state.levelIndex] ?? feet(state.level.start);
+   resetWorld(state, spawn, P.RESPAWN_INVULN);
+   state.stats.coinsCollected = countCoins(state);
+   setPhase(state, 'playing');
+@@ -194,6 +197,7 @@
+   if (++fall.t < fall.dur) return;
+   const sameLevel = fall.from === fall.to;
+   if (sameLevel) {
++    fallSpawnByGame.delete(state);
+     resetWorld(state, feet(state.level.start));
+     state.transition = null;
+     setPhase(state, 'playing');
+diff --git a/FourColorTheoremV2/tests/fall.test.mjs b/FourColorTheoremV2/tests/fall.test.mjs
+index 2326db4beed5393c53e9394ad5e9de4b38c8c9f6..2bc1cf0242204333f7c5b83e1bb3abf97ce18367
+--- a/FourColorTheoremV2/tests/fall.test.mjs
++++ b/FourColorTheoremV2/tests/fall.test.mjs
+@@ -1,6 +1,6 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+-import { createGame, advanceLevel, drainEvents } from '../src/core/index.js';
++import { createGame, advanceLevel, drainEvents, restartLevel } from '../src/core/index.js';
+ import { game, flat, level, place, tick } from './fixtures/levels.js';
+ 
+ const fall = state => {
+@@ -54,3 +54,29 @@
+   tick(state);
+   assert.equal(drainEvents(state).at(-1).quick, false);
+ });
++
++test('death on a fall return respawns at L until the current page is restarted', () => {
++  const old = level(['.S.|R|.K.L.>', '############']);
++  const state = createGame([old, flat], { startLevel: 1 });
++  state.checkpoints[0] = { x: 240, y: 32 };
++  fall(state);
++  tick(state, '', 40);
++  const landing = { x: state.player.x, y: state.player.y };
++  assert.equal(landing.x, 296);
++
++  place(state, 4, 0);
++  tick(state);
++  assert.equal(state.phase, 'dying');
++  tick(state, '', 45);
++  assert.equal(state.phase, 'playing');
++  assert.deepEqual(drainEvents(state).at(-1), { type: 'respawn', ...landing });
++  assert.equal(state.quickReturn, true);
++
++  restartLevel(state);
++  assert.equal(state.levelIndex, 0);
++  assert.equal(state.quickReturn, false);
++  assert.equal(state.player.x, 40);
++  place(state, 4, 0);
++  tick(state, '', 46);
++  assert.equal(state.player.x, 40);
++});
+diff --git a/FourColorTheoremV2/tests/lint.test.mjs b/FourColorTheoremV2/tests/lint.test.mjs
+index 0408453f27067b2c485986854508b9f5b1774f31..da4691e339aa93b8b11c1c5962ba7bec6cff6ebb
+--- a/FourColorTheoremV2/tests/lint.test.mjs
++++ b/FourColorTheoremV2/tests/lint.test.mjs
+@@ -25,6 +25,23 @@
+   assert.match(blocked.errors.join(), /nocoin/);
+ });
+ 
++test('bottomless pits within three tiles of S, L or K are errors', () => {
++  const cells = { '14,18': 'K' };
++  for (const [name, x] of [['S', 1], ['L', 34], ['K', 14]]) {
++    const pit = (x + (name === 'S' ? -1 : 3)) + ',19';
++    const result = lintLevel(map({ ...cells, [pit]: '.' }));
++    assert.match(result.errors.join('\n'), new RegExp('Bottomless pit near ' + name));
++  }
++});
++
++test('spawn safety permits a supported drop and a pit behind a wall', () => {
++  const result = lintLevel(map({
++    '1,17': 'S', '1,18': '#', '2,18': '#',
++    '0,17': '#', '0,19': '.',
++  }));
++  assert.deepEqual(result.errors, []);
++});
++
+ test('landing distance and nearby unreachable pigment are checked separately', () => {
+   assert.match(lintLevel(map({ '34,18': '.', '6,18': 'L' })).errors.join(), /exceeds 25/);
+   const medium = lintLevel(map({ '34,18': '.', '21,18': 'L' }));
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command 'npm.cmd test' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command 'npm.cmd run coverage' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command 'npm.cmd run lint' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+hook: PostToolUse
+ succeeded in 2357ms:
+
+> lint
+> node scripts/lint-levels.mjs
+
+level1 OK  coins=8 robots=2 doors=3 fires=0 reachable=yes nocoin=yes phases=ok L→>=10
+level2 OK  coins=8 robots=2 doors=3 fires=0 reachable=yes nocoin=yes phases=ok L→>=3
+level3 OK  coins=8 robots=1 doors=6 fires=0 reachable=yes nocoin=yes phases=ok L→>=6
+level4 OK  coins=8 robots=2 doors=3 fires=21 reachable=yes nocoin=yes phases=ok L→>=6
+level5 OK  coins=8 robots=2 doors=7 fires=8 reachable=yes nocoin=yes phases=ok
+
+ succeeded in 4336ms:
+
+> test
+> node --test "tests/**/*.test.mjs"
+
+✔ pending is lost on death and becomes available for pickup again (4.1693ms)
+✔ checkpoint banks pending, rewards once, and old progress infers redeemed bonus (1.1478ms)
+✔ flag banks pending and caps award at maximum lives (2.8399ms)
+✔ deterministic per-frame state and identical replay driver outcome (55.3852ms)
+✔ replay timeout, grace, expectations and landing entry (4.1816ms)
+✔ driver can condition on wind and both fire groups (1.8798ms)
+✔ robotAway uses distance and direction, and replay enforces death limit (0.9916ms)
+✔ core modules contain no ambient randomness, clock or DOM access (2.5483ms)
+✔ door buffers early input, brakes on ice and ignores held action during transitions (8.6489ms)
+✔ door requires grounded proximity and shields from both wind and passing robots (3.7462ms)
+✔ bottom fall returns to previous L, keeps pending and advances to saved checkpoint (6.8101ms)
+✔ first level drops back to S with same stats and still shows first clear (0.5387ms)
+✔ death on a fall return respawns at L until the current page is restarted (1.5871ms)
+✔ fire warnings are harmless, group offsets differ, hitbox is inset and respawn resets clock (5.8996ms)
+✔ fire ending events only fire for groups present (4.2229ms)
+✔ events append across steps, frozen phase tracks input and frame only (5.5917ms)
+✔ clear levels then enter victory; best stats optimize independently (1.0386ms)
+✔ explicit goto fall and select, restart resets attempt and preserves lives (0.8593ms)
+✔ ice top speed, reversal, sliding distance and friction pad (7.1965ms)
+✔ snap, climb to top, step events, walk off, descend and leave sideways (4.0402ms)
+✔ falling ladder input buffer after 0 frames (1.1354ms)
+✔ falling ladder input buffer after 5 frames (0.2988ms)
+✔ falling ladder input buffer after 6 frames (0.2658ms)
+✔ level 1 passes lint (51.7114ms)
+✔ level 2 passes lint (44.3355ms)
+✔ level 3 passes lint (10.0628ms)
+✔ level 4 passes lint (18.8346ms)
+✔ level 5 passes lint (25.9507ms)
+✔ lint baseline, spawn requirement and nocoin route (10.6572ms)
+✔ bottomless pits within three tiles of S, L or K are errors (22.0519ms)
+✔ spawn safety permits a supported drop and a pit behind a wall (1.3396ms)
+✔ landing distance and nearby unreachable pigment are checked separately (3.386ms)
+✔ adjacent fire, mixed fire groups and robot phase deadlock (9.8074ms)
+✔ default wind + fire A has three valid windows per half; fire on another row is unrelated (3.2522ms)
+✔ death freezes simulation, hitstop counts down, respawn occurs exactly at 45 (6.3013ms)
+✔ last life reaches game over and continue clears current attempt (0.5464ms)
+✔ walk acceleration, opposed input, friction and wall bounds (8.5279ms)
+✔ air momentum ignores keys, terminal speed and landing speed threshold (1.8931ms)
+✔ crossing #/2/1 (1.0256ms)
+✔ crossing ~/2/1 (1.1486ms)
+✔ crossing ~/1/0 (0.5717ms)
+✔ parse tiles, ladder segments, scan order and IDs (4.3464ms)
+✔ robot segments stop at walls, cliffs, marks and edges (0.4432ms)
+✔ malformed rows report invalid maps (0.833ms)
+✔ every level has an all-crystal replay and a zero-crystal replay (3.1187ms)
+✔ level1-nocoin.json completes successfully (20.0934ms)
+✔ level1.json completes successfully (30.7043ms)
+✔ level2-nocoin.json completes successfully (57.0743ms)
+✔ level2.json completes successfully (6.5362ms)
+✔ level3-nocoin.json completes successfully (7.5822ms)
+✔ level3.json completes successfully (7.0427ms)
+✔ level4-nocoin.json completes successfully (29.788ms)
+✔ level4.json completes successfully (156.1862ms)
+✔ level5-nocoin.json completes successfully (12.3933ms)
+✔ level5.json completes successfully (20.6857ms)
+✔ robot warns for 18 frames, reverses and warns at the other end (12.3471ms)
+✔ robot kills vulnerable players and resets at respawn (1.0615ms)
+✔ copy the entire source, validate relative imports and replace stale output (143.95ms)
+✔ serve loopback HTML, JavaScript and other MIME types; reject traversal (237.06ms)
+✔ wind phases, displacement, events and wall collision (10.4266ms)
+✔ wind cannot move a player attached to a ladder (0.6163ms)
+ℹ tests 61
+ℹ suites 0
+ℹ pass 61
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1994.9622
+
+hook: PostToolUse
+hook: PostToolUse Completed
+ succeeded in 4527ms:
+
+> coverage
+> node --test --experimental-test-coverage --test-coverage-include="src/core/**" --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=70 "tests/**/*.test.mjs"
+
+✔ pending is lost on death and becomes available for pickup again (33.6289ms)
+✔ checkpoint banks pending, rewards once, and old progress infers redeemed bonus (5.7061ms)
+✔ flag banks pending and caps award at maximum lives (0.5167ms)
+✔ deterministic per-frame state and identical replay driver outcome (67.9216ms)
+✔ replay timeout, grace, expectations and landing entry (46.4908ms)
+✔ driver can condition on wind and both fire groups (4.6525ms)
+✔ robotAway uses distance and direction, and replay enforces death limit (1.389ms)
+✔ core modules contain no ambient randomness, clock or DOM access (4.8223ms)
+✔ door buffers early input, brakes on ice and ignores held action during transitions (7.7326ms)
+✔ door requires grounded proximity and shields from both wind and passing robots (1.6341ms)
+✔ bottom fall returns to previous L, keeps pending and advances to saved checkpoint (7.6773ms)
+✔ first level drops back to S with same stats and still shows first clear (0.572ms)
+✔ death on a fall return respawns at L until the current page is restarted (0.5805ms)
+✔ fire warnings are harmless, group offsets differ, hitbox is inset and respawn resets clock (10.1616ms)
+✔ fire ending events only fire for groups present (3.4713ms)
+✔ events append across steps, frozen phase tracks input and frame only (7.8424ms)
+✔ clear levels then enter victory; best stats optimize independently (1.154ms)
+✔ explicit goto fall and select, restart resets attempt and preserves lives (1.5036ms)
+✔ ice top speed, reversal, sliding distance and friction pad (6.5717ms)
+✔ snap, climb to top, step events, walk off, descend and leave sideways (7.0714ms)
+✔ falling ladder input buffer after 0 frames (0.6091ms)
+✔ falling ladder input buffer after 5 frames (0.2751ms)
+✔ falling ladder input buffer after 6 frames (0.2307ms)
+✔ level 1 passes lint (70.3261ms)
+✔ level 2 passes lint (25.4933ms)
+✔ level 3 passes lint (66.1861ms)
+✔ level 4 passes lint (24.5349ms)
+✔ level 5 passes lint (70.2953ms)
+✔ lint baseline, spawn requirement and nocoin route (12.1728ms)
+✔ bottomless pits within three tiles of S, L or K are errors (14.178ms)
+✔ spawn safety permits a supported drop and a pit behind a wall (8.8865ms)
+✔ landing distance and nearby unreachable pigment are checked separately (8.2864ms)
+✔ adjacent fire, mixed fire groups and robot phase deadlock (57.7732ms)
+✔ default wind + fire A has three valid windows per half; fire on another row is unrelated (7.2779ms)
+✔ death freezes simulation, hitstop counts down, respawn occurs exactly at 45 (27.1892ms)
+✔ last life reaches game over and continue clears current attempt (1.5473ms)
+✔ walk acceleration, opposed input, friction and wall bounds (22.9104ms)
+✔ air momentum ignores keys, terminal speed and landing speed threshold (2.6066ms)
+✔ crossing #/2/1 (3.114ms)
+✔ crossing ~/2/1 (0.986ms)
+✔ crossing ~/1/0 (4.4595ms)
+✔ parse tiles, ladder segments, scan order and IDs (4.9261ms)
+✔ robot segments stop at walls, cliffs, marks and edges (0.3927ms)
+✔ malformed rows report invalid maps (0.7953ms)
+✔ every level has an all-crystal replay and a zero-crystal replay (20.7122ms)
+✔ level1-nocoin.json completes successfully (57.4685ms)
+✔ level1.json completes successfully (91.4138ms)
+✔ level2-nocoin.json completes successfully (21.5953ms)
+✔ level2.json completes successfully (41.3759ms)
+✔ level3-nocoin.json completes successfully (14.558ms)
+✔ level3.json completes successfully (39.4776ms)
+✔ level4-nocoin.json completes successfully (64.2352ms)
+✔ level4.json completes successfully (51.2017ms)
+✔ level5-nocoin.json completes successfully (24.7967ms)
+✔ level5.json completes successfully (59.724ms)
+✔ robot warns for 18 frames, reverses and warns at the other end (9.0268ms)
+✔ robot kills vulnerable players and resets at respawn (0.8876ms)
+✔ copy the entire source, validate relative imports and replace stale output (200.6174ms)
+✔ serve loopback HTML, JavaScript and other MIME types; reject traversal (154.122ms)
+✔ wind phases, displacement, events and wall collision (9.1129ms)
+✔ wind cannot move a player attached to a ladder (0.8942ms)
+ℹ tests 61
+ℹ suites 0
+ℹ pass 61
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2195.4236
+ℹ start of coverage report
+ℹ -----------------------------------------------------------------
+ℹ file             | line % | branch % | funcs % | uncovered lines
+ℹ -----------------------------------------------------------------
+ℹ src              |        |          |         | 
+ℹ  core            |        |          |         | 
+ℹ   collide.js     | 100.00 |   100.00 |  100.00 | 
+ℹ   constants.js   | 100.00 |   100.00 |  100.00 | 
+ℹ   game.js        | 100.00 |    99.15 |  100.00 | 
+ℹ   hazards.js     | 100.00 |   100.00 |  100.00 | 
+ℹ   index.js       | 100.00 |   100.00 |  100.00 | 
+ℹ   level-parse.js | 100.00 |   100.00 |  100.00 | 
+ℹ   player.js      | 100.00 |   100.00 |  100.00 | 
+ℹ   replay.js      | 100.00 |    97.59 |   96.67 | 
+ℹ   rng.js         | 100.00 |   100.00 |  100.00 | 
+ℹ   robots.js      | 100.00 |   100.00 |  100.00 | 
+ℹ -----------------------------------------------------------------
+ℹ all files        | 100.00 |    99.39 |   99.02 | 
+ℹ -----------------------------------------------------------------
+ℹ end of coverage report
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+codex
+五关 lint 和全部 10 份回放均已通过，测试也覆盖了掉底返场后在 `L` 重生，以及按 `R` 重开当前页的行为。我现在写交接卡。
+hook: PreToolUse
+hook: PreToolUse Completed
+apply patch
+patch: completed
+C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2\.ai-handoff\runs\20261209-2246-v2-build\cards\codex-fix1.md
+diff --git a/FourColorTheoremV2/.ai-handoff/runs/20261209-2246-v2-build/cards/codex-fix1.md b/FourColorTheoremV2/.ai-handoff/runs/20261209-2246-v2-build/cards/codex-fix1.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..d8b00a91e54e37b0b958f75448f38ec9960866dd
+--- /dev/null
++++ b/FourColorTheoremV2/.ai-handoff/runs/20261209-2246-v2-build/cards/codex-fix1.md
+@@ -0,0 +1,6 @@
++# Codex 返工 1
++
++- F-01：S/L/K 同行左右 3 格内，遇墙或边界截止，直通底部的落空列报错。已加正反夹具。
++- F-12：掉底返场期间死亡重生于 L，优先于 K。F-08：R 仍重开当前页并清除返场状态。已加单测。
++- 自检：test、coverage、lint 均退出 0。61 个测试通过，含 10 份原回放。五关 lint 全绿。
++- F-13 属存档岗位。关卡和回放文件无需修改。
+diff --git a/FourColorTheoremV2/scripts/lint-levels.mjs b/FourColorTheoremV2/scripts/lint-levels.mjs
+index 45a257d93b24e9537cac01e3c0a76c5e44d946be..9db0d28c7f1f4233b4b8174aab6ea498c92675f3
+--- a/FourColorTheoremV2/scripts/lint-levels.mjs
++++ b/FourColorTheoremV2/scripts/lint-levels.mjs
+@@ -147,6 +147,15 @@
+     const safeStand = x => x >= 0 && x < width && !isSolid(kindAt(level, x, ty))
+       && supported(level, x, ty) && kindAt(level, x, ty + 1) !== K.ICE;
+     if (!supported(level, tx, ty)) errors.push(name + ' requires support at ' + label(cell));
++    for (const direction of [-1, 1]) {
++      for (let offset = 1; offset <= 3; offset++) {
++        const x = tx + offset * direction;
++        if (x < 0 || x >= width || isSolid(kindAt(level, x, ty))) break;
++        let y = ty;
++        while (y < level.height && !supported(level, x, y)) y++;
++        if (y === level.height) errors.push('Bottomless pit near ' + name + ' at ' + label(cell) + ' via ' + label({ tx: x, ty }));
++      }
++    }
+     if (!safeStand(tx) || !(safeStand(tx - 1) || safeStand(tx + 1))) {
+       const findings = level.wind || def.mechanics?.includes('ice') ? warnings : errors;
+       findings.push(name + ' needs a non-ice standing surface at least 2 tiles wide');
+diff --git a/FourColorTheoremV2/src/core/game.js b/FourColorTheoremV2/src/core/game.js
+index 13cc2f086de47abca6cad1381c0cfcd65211b3b2..047f733f14784632a19a266318c644155450e783
+--- a/FourColorTheoremV2/src/core/game.js
++++ b/FourColorTheoremV2/src/core/game.js
+@@ -7,6 +7,7 @@
+ 
+ /** @typedef {import('./types.js').GameState} GameState */
+ const levelsByGame = new WeakMap();
++const fallSpawnByGame = new WeakMap();
+ const copyBest = best => Object.fromEntries(Object.entries(best).map(([index, stats]) => [index, { ...stats }]));
+ 
+ /** @param {import('./types.js').LevelDef[]} levelDefs @param {import('./types.js').GameOptions} [opts] @returns {GameState} */
+@@ -58,6 +59,8 @@
+   state.level = level;
+   state.levelIndex = index;
+   const cell = entry === 'fall' ? level.landing ?? level.start : level.start;
++  if (entry === 'fall') fallSpawnByGame.set(state, feet(cell));
++  else fallSpawnByGame.delete(state);
+   const checkpoint = useCheckpoint ? state.checkpoints[index] : null;
+   resetWorld(state, checkpoint ?? feet(cell));
+   if (!preserveStats) state.stats = { frames: 0, deaths: 0, coinsCollected: countCoins(state), coinsTotal: state.coins.length };
+@@ -182,7 +185,7 @@
+     state.events.push({ type: 'gameOver' });
+     return;
+   }
+-  const spawn = state.checkpoints[state.levelIndex] ?? feet(state.level.start);
++  const spawn = fallSpawnByGame.get(state) ?? state.checkpoints[state.levelIndex] ?? feet(state.level.start);
+   resetWorld(state, spawn, P.RESPAWN_INVULN);
+   state.stats.coinsCollected = countCoins(state);
+   setPhase(state, 'playing');
+@@ -194,6 +197,7 @@
+   if (++fall.t < fall.dur) return;
+   const sameLevel = fall.from === fall.to;
+   if (sameLevel) {
++    fallSpawnByGame.delete(state);
+     resetWorld(state, feet(state.level.start));
+     state.transition = null;
+     setPhase(state, 'playing');
+diff --git a/FourColorTheoremV2/tests/fall.test.mjs b/FourColorTheoremV2/tests/fall.test.mjs
+index 2326db4beed5393c53e9394ad5e9de4b38c8c9f6..2bc1cf0242204333f7c5b83e1bb3abf97ce18367
+--- a/FourColorTheoremV2/tests/fall.test.mjs
++++ b/FourColorTheoremV2/tests/fall.test.mjs
+@@ -1,6 +1,6 @@
+ import test from 'node:test';
+ import assert from 'node:assert/strict';
+-import { createGame, advanceLevel, drainEvents } from '../src/core/index.js';
++import { createGame, advanceLevel, drainEvents, restartLevel } from '../src/core/index.js';
+ import { game, flat, level, place, tick } from './fixtures/levels.js';
+ 
+ const fall = state => {
+@@ -54,3 +54,29 @@
+   tick(state);
+   assert.equal(drainEvents(state).at(-1).quick, false);
+ });
++
++test('death on a fall return respawns at L until the current page is restarted', () => {
++  const old = level(['.S.|R|.K.L.>', '############']);
++  const state = createGame([old, flat], { startLevel: 1 });
++  state.checkpoints[0] = { x: 240, y: 32 };
++  fall(state);
++  tick(state, '', 40);
++  const landing = { x: state.player.x, y: state.player.y };
++  assert.equal(landing.x, 296);
++
++  place(state, 4, 0);
++  tick(state);
++  assert.equal(state.phase, 'dying');
++  tick(state, '', 45);
++  assert.equal(state.phase, 'playing');
++  assert.deepEqual(drainEvents(state).at(-1), { type: 'respawn', ...landing });
++  assert.equal(state.quickReturn, true);
++
++  restartLevel(state);
++  assert.equal(state.levelIndex, 0);
++  assert.equal(state.quickReturn, false);
++  assert.equal(state.player.x, 40);
++  place(state, 4, 0);
++  tick(state, '', 46);
++  assert.equal(state.player.x, 40);
++});
+diff --git a/FourColorTheoremV2/tests/lint.test.mjs b/FourColorTheoremV2/tests/lint.test.mjs
+index 0408453f27067b2c485986854508b9f5b1774f31..da4691e339aa93b8b11c1c5962ba7bec6cff6ebb
+--- a/FourColorTheoremV2/tests/lint.test.mjs
++++ b/FourColorTheoremV2/tests/lint.test.mjs
+@@ -25,6 +25,23 @@
+   assert.match(blocked.errors.join(), /nocoin/);
+ });
+ 
++test('bottomless pits within three tiles of S, L or K are errors', () => {
++  const cells = { '14,18': 'K' };
++  for (const [name, x] of [['S', 1], ['L', 34], ['K', 14]]) {
++    const pit = (x + (name === 'S' ? -1 : 3)) + ',19';
++    const result = lintLevel(map({ ...cells, [pit]: '.' }));
++    assert.match(result.errors.join('\n'), new RegExp('Bottomless pit near ' + name));
++  }
++});
++
++test('spawn safety permits a supported drop and a pit behind a wall', () => {
++  const result = lintLevel(map({
++    '1,17': 'S', '1,18': '#', '2,18': '#',
++    '0,17': '#', '0,19': '.',
++  }));
++  assert.deepEqual(result.errors, []);
++});
++
+ test('landing distance and nearby unreachable pigment are checked separately', () => {
+   assert.match(lintLevel(map({ '34,18': '.', '6,18': 'L' })).errors.join(), /exceeds 25/);
+   const medium = lintLevel(map({ '34,18': '.', '21,18': 'L' }));
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command 'Get-Item .ai-handoff/runs/20261209-2246-v2-build/cards/codex-fix1.md | Select-Object Name,Length' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 463ms:
+
+Name          Length
+----          ------
+codex-fix1.md    439
+
+
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+第 1 轮返工完成。
+
+- **F-01**：新增错误级 lint 规则，检查 `S`、`L`、`K` 同行左右 3 格内可步入的无底洞，已补正反夹具。
+- **F-12 / F-08**：掉底退回上一关后，死亡在 `L` 重生，优先于已有检查点。按 `R` 仍重开当前页并清除 `quickReturn`，已补单测。
+- **F-13** 属存档岗位，本轮未改动。
+
+`npm.cmd test`、`npm.cmd run coverage`、`npm.cmd run lint` 均退出 `0`。61 个测试通过，包含全部 10 份原回放。五关 lint 全部通过，无需修改关卡或回放 JSON。
+
+[交接卡](/C:/Users/alber/orca/workspaces/FourColorTheorem/Remake/FourColorTheoremV2/.ai-handoff/runs/20261209-2246-v2-build/cards/codex-fix1.md)
+hook: Stop
+hook: Stop
+hook: Stop Completed
+hook: Stop Completed
+tokens used
+53,945
+第 1 轮返工完成。
+
+- **F-01**：新增错误级 lint 规则，检查 `S`、`L`、`K` 同行左右 3 格内可步入的无底洞，已补正反夹具。
+- **F-12 / F-08**：掉底退回上一关后，死亡在 `L` 重生，优先于已有检查点。按 `R` 仍重开当前页并清除 `quickReturn`，已补单测。
+- **F-13** 属存档岗位，本轮未改动。
+
+`npm.cmd test`、`npm.cmd run coverage`、`npm.cmd run lint` 均退出 `0`。61 个测试通过，包含全部 10 份原回放。五关 lint 全部通过，无需修改关卡或回放 JSON。
+
+[交接卡](/C:/Users/alber/orca/workspaces/FourColorTheorem/Remake/FourColorTheoremV2/.ai-handoff/runs/20261209-2246-v2-build/cards/codex-fix1.md)

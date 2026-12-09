@@ -1,0 +1,93 @@
+
+> coverage
+> node --test --experimental-test-coverage --test-coverage-include="src/core/**" --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=70 "tests/**/*.test.mjs"
+
+✔ pending is lost on death and becomes available for pickup again (11.5428ms)
+✔ checkpoint banks pending, rewards once, and old progress infers redeemed bonus (1.1693ms)
+✔ flag banks pending and caps award at maximum lives (0.4148ms)
+✔ deterministic per-frame state and identical replay driver outcome (141.0982ms)
+✔ replay timeout, grace, expectations and landing entry (8.0928ms)
+✔ driver can condition on wind and both fire groups (2.9216ms)
+✔ robotAway uses distance and direction, and replay enforces death limit (3.7885ms)
+✔ core modules contain no ambient randomness, clock or DOM access (2.2154ms)
+✔ door buffers early input, brakes on ice and ignores held action during transitions (13.3292ms)
+✔ door requires grounded proximity and shields from both wind and passing robots (17.3679ms)
+✔ bottom fall returns to previous L, keeps pending and advances to saved checkpoint (13.2329ms)
+✔ first level drops back to S with same stats and still shows first clear (0.7639ms)
+✔ death on a fall return respawns at L until the current page is restarted (0.5802ms)
+✔ fire warnings are harmless, group offsets differ, hitbox is inset and respawn resets clock (13.9972ms)
+✔ fire ending events only fire for groups present (6.6894ms)
+✔ events append across steps, frozen phase tracks input and frame only (12.0632ms)
+✔ clear levels then enter victory; best stats optimize independently (1.1061ms)
+✔ explicit goto fall and select, restart resets attempt and preserves lives (0.8932ms)
+✔ ice top speed, reversal, sliding distance and friction pad (31.0501ms)
+✔ snap, climb to top, step events, walk off, descend and leave sideways (7.9724ms)
+✔ falling ladder input buffer after 0 frames (0.5018ms)
+✔ falling ladder input buffer after 5 frames (0.3024ms)
+✔ falling ladder input buffer after 6 frames (0.2416ms)
+✔ level 1 passes lint (56.9467ms)
+✔ level 2 passes lint (132.9519ms)
+✔ level 3 passes lint (23.1034ms)
+✔ level 4 passes lint (79.2073ms)
+✔ level 5 passes lint (24.6057ms)
+✔ lint baseline, spawn requirement and nocoin route (86.6241ms)
+✔ bottomless pits within three tiles of S, L or K are errors (8.6177ms)
+✔ spawn safety permits a supported drop and a pit behind a wall (2.3857ms)
+✔ landing distance and nearby unreachable pigment are checked separately (10.0812ms)
+✔ adjacent fire, mixed fire groups and robot phase deadlock (116.3974ms)
+✔ default wind + fire A has three valid windows per half; fire on another row is unrelated (4.2814ms)
+✔ death freezes simulation, hitstop counts down, respawn occurs exactly at 45 (7.0544ms)
+✔ last life reaches game over and continue clears current attempt (0.5588ms)
+✔ walk acceleration, opposed input, friction and wall bounds (9.0468ms)
+✔ air momentum ignores keys, terminal speed and landing speed threshold (2.7504ms)
+✔ crossing #/2/1 (1.5302ms)
+✔ crossing ~/2/1 (4.1565ms)
+✔ crossing ~/1/0 (1.0959ms)
+✔ parse tiles, ladder segments, scan order and IDs (4.7392ms)
+✔ robot segments stop at walls, cliffs, marks and edges (0.7684ms)
+✔ malformed rows report invalid maps (1.2465ms)
+✔ every level has an all-crystal replay and a zero-crystal replay (3.8118ms)
+✔ level1-nocoin.json completes successfully (59.0043ms)
+✔ level1.json completes successfully (176.5098ms)
+✔ level2-nocoin.json completes successfully (20.6925ms)
+✔ level2.json completes successfully (26.9888ms)
+✔ level3-nocoin.json completes successfully (24.7757ms)
+✔ level3.json completes successfully (33.6524ms)
+✔ level4-nocoin.json completes successfully (62.5652ms)
+✔ level4.json completes successfully (66.3115ms)
+✔ level5-nocoin.json completes successfully (22.5974ms)
+✔ level5.json completes successfully (45.716ms)
+✔ robot warns for 18 frames, reverses and warns at the other end (11.3677ms)
+✔ robot kills vulnerable players and resets at respawn (2.5692ms)
+✔ copy the entire source, validate relative imports and replace stale output (91.1966ms)
+✔ serve loopback HTML, JavaScript and other MIME types; reject traversal (80.9797ms)
+✔ wind phases, displacement, events and wall collision (15.8759ms)
+✔ wind cannot move a player attached to a ladder (0.6882ms)
+ℹ tests 61
+ℹ suites 0
+ℹ pass 61
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1529.8308
+ℹ start of coverage report
+ℹ -----------------------------------------------------------------
+ℹ file             | line % | branch % | funcs % | uncovered lines
+ℹ -----------------------------------------------------------------
+ℹ src              |        |          |         | 
+ℹ  core            |        |          |         | 
+ℹ   collide.js     | 100.00 |   100.00 |  100.00 | 
+ℹ   constants.js   | 100.00 |   100.00 |  100.00 | 
+ℹ   game.js        | 100.00 |    99.15 |  100.00 | 
+ℹ   hazards.js     | 100.00 |   100.00 |  100.00 | 
+ℹ   index.js       | 100.00 |   100.00 |  100.00 | 
+ℹ   level-parse.js | 100.00 |   100.00 |  100.00 | 
+ℹ   player.js      | 100.00 |   100.00 |  100.00 | 
+ℹ   replay.js      | 100.00 |    97.59 |   96.67 | 
+ℹ   rng.js         | 100.00 |   100.00 |  100.00 | 
+ℹ   robots.js      | 100.00 |   100.00 |  100.00 | 
+ℹ -----------------------------------------------------------------
+ℹ all files        | 100.00 |    99.39 |   99.02 | 
+ℹ -----------------------------------------------------------------
+ℹ end of coverage report

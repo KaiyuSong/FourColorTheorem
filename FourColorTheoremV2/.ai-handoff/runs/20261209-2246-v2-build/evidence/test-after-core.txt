@@ -1,0 +1,54 @@
+
+> test
+> node --test "tests/**/*.test.mjs"
+
+✔ pending is lost on death and becomes available for pickup again (3.7833ms)
+✔ checkpoint banks pending, rewards once, and old progress infers redeemed bonus (1.4718ms)
+✔ flag banks pending and caps award at maximum lives (0.6739ms)
+✔ deterministic per-frame state and identical replay driver outcome (22.7432ms)
+✔ replay timeout, grace, expectations and landing entry (2.9192ms)
+✔ driver can condition on wind and both fire groups (1.5632ms)
+✔ robotAway uses distance and direction, and replay enforces death limit (0.9202ms)
+✔ core modules contain no ambient randomness, clock or DOM access (4.5726ms)
+✔ door buffers early input, brakes on ice and ignores held action during transitions (4.3828ms)
+✔ door requires grounded proximity and shields from both wind and passing robots (2.4499ms)
+✔ bottom fall returns to previous L, keeps pending and advances to saved checkpoint (4.8425ms)
+✔ first level drops back to S with same stats and still shows first clear (0.8777ms)
+✔ fire warnings are harmless, group offsets differ, hitbox is inset and respawn resets clock (9.3869ms)
+✔ fire ending events only fire for groups present (2.5198ms)
+✔ events append across steps, frozen phase tracks input and frame only (6.6608ms)
+✔ clear levels then enter victory; best stats optimize independently (0.854ms)
+✔ explicit goto fall and select, restart resets attempt and preserves lives (2.6355ms)
+✔ ice top speed, reversal, sliding distance and friction pad (6.109ms)
+✔ snap, climb to top, step events, walk off, descend and leave sideways (3.8519ms)
+✔ falling ladder input buffer after 0 frames (1.3265ms)
+✔ falling ladder input buffer after 5 frames (0.4905ms)
+✔ falling ladder input buffer after 6 frames (0.3387ms)
+✔ lint baseline, spawn requirement and nocoin route (10.7011ms)
+✔ landing distance and nearby unreachable pigment are checked separately (12.4326ms)
+✔ adjacent fire, mixed fire groups and robot phase deadlock (8.7386ms)
+✔ default wind + fire A has three valid windows per half; fire on another row is unrelated (2.8331ms)
+✔ death freezes simulation, hitstop counts down, respawn occurs exactly at 45 (4.2492ms)
+✔ last life reaches game over and continue clears current attempt (0.5316ms)
+✔ walk acceleration, opposed input, friction and wall bounds (8.1241ms)
+✔ air momentum ignores keys, terminal speed and landing speed threshold (3.2234ms)
+✔ crossing #/2/1 (1.4443ms)
+✔ crossing ~/2/1 (4.0507ms)
+✔ crossing ~/1/0 (0.8051ms)
+✔ parse tiles, ladder segments, scan order and IDs (3.0012ms)
+✔ robot segments stop at walls, cliffs, marks and edges (0.3621ms)
+✔ malformed rows report invalid maps (0.5603ms)
+✔ robot warns for 18 frames, reverses and warns at the other end (7.2224ms)
+✔ robot kills vulnerable players and resets at respawn (0.6162ms)
+✔ copy the entire source, validate relative imports and replace stale output (70.8052ms)
+✔ serve loopback HTML, JavaScript and other MIME types; reject traversal (62.6839ms)
+✔ wind phases, displacement, events and wall collision (10.5128ms)
+✔ wind cannot move a player attached to a ladder (0.9952ms)
+ℹ tests 42
+ℹ suites 0
+ℹ pass 42
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 666.4886

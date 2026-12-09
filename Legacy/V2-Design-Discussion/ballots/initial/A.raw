@@ -1,0 +1,153 @@
+```yaml
+votes:
+  - point: P01
+    vote: agree
+    reason: "Canvas 2D 和 Web Audio 足以实现这类横向卷屏游戏，并能利用题目给定的本机 Node 环境。"
+  - point: P02
+    vote: disagree
+    reason: "当前规模下，TypeScript 和 Vite 带来的类型检查与构建便利不足以抵消首次安装和工具链维护成本。"
+  - point: P03
+    vote: agree
+    reason: "原生 ES Modules 配合 node --test 能让核心逻辑与浏览器共用代码，并减少交付对下载依赖的要求。"
+  - point: P04
+    vote: agree
+    reason: "核心与 DOM 解耦、固定步长和按键状态采样能统一游玩与回放的规则，并解决系统按键重复造成的手感问题。"
+  - point: P05
+    vote: agree
+    reason: "字符网格便于直观看出地形和路线，实体配置表则适合描述巡逻范围等单格无法表达的参数。"
+  - point: P06
+    vote: agree
+    reason: "每关一条从出生到抵达旗子的确定性回放，可以在地图或物理改动后自动发现通关路线回归。"
+  - point: P07
+    vote: agree
+    reason: "真实浏览器冒烟能发现输入、画布和模块加载的集成故障，本机可用的浏览器内核未核实，因此可将 Playwright 放在独立验收环节。"
+  - point: P08
+    vote: disagree
+    reason: "普通格子 BFS 无法证明带重力、惯性和周期陷阱的路线实际可走，结构约束适合静态检查，动态可达性应由模拟验证。"
+  - point: P09
+    vote: agree
+    reason: "带版本号的本地存档足以保留解锁进度、收集记录和设置，存储不可用时仍可在本次会话内游玩。"
+  - point: P10
+    vote: agree
+    reason: "取消跳跃能力让梯子、落点和巡逻时机共同决定路线，保留了原作的解题方式。"
+  - point: P11
+    vote: agree
+    reason: "掉底退关保留了原作独特的空间关系，经过验证的安全落点能给玩家重新观察路线的机会。"
+  - point: P12
+    vote: disagree
+    reason: "退回上一关已经增加了重走路线的成本，再扣一命会让同一次失误受到两重惩罚。"
+  - point: P13
+    vote: agree
+    reason: "掉底时保留已拾金币能让退关主要影响路线进度，并可用本局收集记录防止重复结算。"
+  - point: P14
+    vote: disagree
+    reason: "门内隐身应保留，巡逻者则应继续移动，让玩家可以等它走远后安全出门。"
+  - point: P15
+    vote: agree
+    reason: "短过渡能让藏身状态清楚可见，配合按键按下沿触发即可防止长按连切。"
+  - point: P16
+    vote: agree
+    reason: "短促加速能保留起步反馈，同时让玩家在狭窄平台和梯口附近保持控制。"
+  - point: P17
+    vote: agree
+    reason: "冰面提速和松键后的短距离滑行能让提前减速成为可学习的技巧，滑行距离应与关卡的安全落脚空间一起调校。"
+  - point: P18
+    vote: agree
+    reason: "可见的阵风预警让玩家能在向右推力到来前决定停步、进门或穿过危险路段。"
+  - point: P19
+    vote: agree
+    reason: "藏身时免受风推既避免门内角色被吹离门格，也让门成为可以主动利用的避风点。"
+  - point: P20
+    vote: agree
+    reason: "以约 3.33 秒作为全场火焰两次状态切换之间的间隔，再在点燃前预警，能保留题述节奏并让通行窗口可读。"
+  - point: P21
+    vote: agree
+    reason: "掉头前的短暂停顿能让玩家从动作判断巡逻边界，并把握出门和穿行的时机。"
+  - point: P22
+    vote: agree
+    reason: "耗尽十条命后重开当前关能保留命数压力，同时减少后期失误造成的大段重复游玩。"
+  - point: P23
+    vote: disagree
+    reason: "每关固定放置一个仅记录坐标的检查点可能破坏路线设计，也无法保证重生时周围的动态机关处于安全状态。"
+  - point: P24
+    vote: agree
+    reason: "本局首次集齐某关金币时奖励一命，可以给可选险路明确回报，并避免退关重走反复领命。"
+  - point: P25
+    vote: agree
+    reason: "稳定的金币 ID 能区分关卡重载与首次收集，也能让死亡扣除的本次金币恢复可拾取状态。"
+  - point: P26
+    vote: agree
+    reason: "把跳关键限定在显式调试模式下，既方便验收后期关卡，也能避免正常游玩误按跳关。"
+  - point: P27
+    vote: agree
+    reason: "两套移动键和独立的交互、暂停及静音键方便上手，重开键可在暂停菜单内生效以减少误触。"
+  - point: P28
+    vote: disagree
+    reason: "触碰节点切换砖块虚实会增加一套地形状态规则，却没有体现相邻区域须异色的约束。"
+  - point: P29
+    vote: disagree
+    reason: "修复地图并逐关恢复颜色适合保留，四个两两相邻区域的异色着色只能展示需要四色的例子，无法证明任意平面地图至多用四色。"
+  - point: P30
+    vote: agree
+    reason: "纸面制图设定能把关卡着色、巡逻擦除和折痕藏身串在一起，并给视觉设计一套统一的图形语言。"
+  - point: P31
+    vote: disagree
+    reason: "设施检修能直观解释机关，但需要另行建立检修任务与四色地图之间的联系。"
+  - point: P32
+    vote: agree
+    reason: "可用地图上的纵向折页关系解释掉底退关，并在转场中让玩家看清自己回到了哪个已修复区域。"
+  - point: P33
+    vote: agree
+    reason: "可跳过的开场、短章节笔记和结局足以交代修复地图的目标，也适合频繁重试的节奏。"
+  - point: P34
+    vote: disagree
+    reason: "扩到十三段会明显增加逐段调校与验证的成本，而四种既有机制尚不足以支撑这么多段落的差异。"
+  - point: P35
+    vote: agree
+    reason: "四个主关能依次教清原作规则，综合终章则可检验玩家能否把此前学到的技巧用在同一条路线里。"
+  - point: P36
+    vote: disagree
+    reason: "金币保持可选值得保留，但固定两格无法代表冰面制动或阵风中的真实安全距离，应按机关验证落脚空间和通行窗口。"
+  - point: P37
+    vote: disagree
+    reason: "巡逻者数量、危险格占比和理想用时适合辅助调校，要求三者逐关上升会挤掉节奏缓冲并可能把变长误当成变难。"
+  - point: P38
+    vote: agree
+    reason: "程序绘制足以制作纸纹、墨线和制图符号，也能让角色与机关共用统一的轮廓和配色。"
+  - point: P39
+    vote: disagree
+    reason: "单独维护复古模式会增加素材适配和机关可读性验证的工作量，对主视觉的提升有限。"
+  - point: P40
+    vote: agree
+    reason: "暖纸、墨线和四种主题色可以在同一张地图上区分章节，并让黑白轮廓承担危险和可交互状态的辨识。"
+  - point: P41
+    vote: disagree
+    reason: "严格的低分辨率像素网格会限制纸面墨线、地图标注和折叠轮廓的表现，也让小窗口下的整数缩放更受限。"
+  - point: P42
+    vote: agree
+    reason: "拾取闪星、扬尘和填色转场能反馈操作与进度，视差、顿帧和震屏应保持轻量以免干扰机关读秒。"
+  - point: P43
+    vote: agree
+    reason: "原创合成配乐和音效能减少媒体文件依赖，音频可在玩家首次交互后启动并支持一键静音。"
+  - point: P44
+    vote: agree
+    reason: "阵风、点火、掉头和进出门都有清晰的视觉提示，玩家静音时仍可作出相同的时机判断。"
+  - point: P45
+    vote: agree
+    reason: "标题、选关、暂停和结算能串起开玩、继续和重试，时间、收集与死亡数据也足以支撑复盘。"
+  - point: P46
+    vote: agree
+    reason: "等比缩放能保持地形与碰撞区域的视觉比例，按设备像素比调整画布可维持墨线和文字清晰。"
+  - point: P47
+    vote: agree
+    reason: "应在独立交付目录验证安装、测试和构建均成功，其中构建命令可直接生成可独立预览的静态产物。"
+  - point: P48
+    vote: agree
+    reason: "原目录零变更落实了平行重构要求，相对路径让交付目录移动后仍可启动。"
+  - point: P49
+    vote: agree
+    reason: "核心逻辑的覆盖率门槛可与机制单测配合，重点验证冰面制动、藏身免伤和退关安全落点等边界行为。"
+  - point: P50
+    vote: agree
+    reason: "从交付目录执行一条命令即可启动本地预览，是用户能够直接复现的验收入口。"
+```

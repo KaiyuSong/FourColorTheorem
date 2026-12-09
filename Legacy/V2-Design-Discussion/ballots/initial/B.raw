@@ -1,0 +1,153 @@
+```yaml
+votes:
+  - point: P01
+    vote: agree
+    reason: "本机没有 C++/SDL2 编译链，但有 Node，所以做成 Canvas 2D 加 Web Audio 的浏览器游戏最稳。"
+  - point: P02
+    vote: disagree
+    reason: "与 P03 互斥。为了不依赖下载、在本机必能跑通，我选零依赖方案；TypeScript 加 Vite 收益不抵依赖风险。"
+  - point: P03
+    vote: agree
+    reason: "原生 ES Modules 加 node --test 不需要装任何依赖，是本机最可靠的跑通路径。"
+  - point: P04
+    vote: agree
+    reason: "核心逻辑与 DOM 分离、固定步长、读实时按键状态，既能修好 V1 手感，也是自动化测试的基础。"
+  - point: P05
+    vote: agree
+    reason: "字符网格加实体配置表一眼可读，便于多 AI 审查和修改关卡。"
+  - point: P06
+    vote: agree
+    reason: "用确定性回放在无头环境自动通关，是证明每关都能打通最直接的证据。"
+  - point: P07
+    vote: disagree
+    reason: "Playwright 要额外下载依赖和浏览器内核，本机是否已装未核实，与零依赖、可靠跑通的目标冲突。"
+  - point: P08
+    vote: agree
+    reason: "静态检查加 BFS 可达性能在数据层就杜绝软锁，成本低、收益高。"
+  - point: P09
+    vote: agree
+    reason: "带版本号的 localStorage 存档补上了 V1 的缺失，而且实现简单。"
+  - point: P10
+    vote: agree
+    reason: "没有跳跃、只靠梯子和下落是原作的身份核心，必须保留。"
+  - point: P11
+    vote: agree
+    reason: "掉底退关是最有特色的设计，配上预设安全落点就既保住特色又不会卡死。"
+  - point: P12
+    vote: disagree
+    reason: "退回上一关本身已经是惩罚，再扣一命是双重惩罚，也偏离 V1。"
+  - point: P13
+    vote: agree
+    reason: "退关时保留已拾金币，可以避免连续跌落带来的双重挫败。"
+  - point: P14
+    vote: disagree
+    reason: "巡逻者停下等待可能堵死门口、造成僵局，保持原样巡逻更可预判，也更忠于 V1。"
+  - point: P15
+    vote: agree
+    reason: "短暂的进出门过渡能防误触，也让隐身状态看得见。"
+  - point: P16
+    vote: agree
+    reason: "按住连续移动、短时间加速到最高速，是修复 V1 手感的关键。"
+  - point: P17
+    vote: agree
+    reason: "冰面加速再加惯性滑行符合直觉，也比单纯加倍速度更有操作深度。"
+  - point: P18
+    vote: agree
+    reason: "保留周期阵风并加上可见预警，玩家死了也知道为什么。"
+  - point: P19
+    vote: agree
+    reason: "门顺带成为避风港，让门的用法与风关形成策略联动，规则也说得通。"
+  - point: P20
+    vote: agree
+    reason: "保留原来的火焰节奏，同时加闪烁预警，忠于原作又可读。"
+  - point: P21
+    vote: agree
+    reason: "掉头前给出提示，把背板变成可以预判，公平性更好。"
+  - point: P22
+    vote: agree
+    reason: "保留 10 条命，但不整局重来，惩罚更适度。"
+  - point: P23
+    vote: agree
+    reason: "只存重生位置的中段检查点能降低重开成本，又不破坏退关机制。"
+  - point: P24
+    vote: agree
+    reason: "全收集奖命，让金币有了风险与收益的取舍。"
+  - point: P25
+    vote: agree
+    reason: "金币有唯一 ID，退关后重过就不能刷分，计分逻辑自洽。"
+  - point: P26
+    vote: agree
+    reason: "跳关只在调试模式下有效，既方便测试，又不影响正式游玩。"
+  - point: P27
+    vote: agree
+    reason: "现代键位并补齐暂停、重开、静音，是基础体验。"
+  - point: P28
+    vote: agree
+    reason: "只用在隐藏支路和终章、范围可控，又能让四色定理真正进入玩法。"
+  - point: P29
+    vote: agree
+    reason: "每关恢复一种颜色、结局证明四色定理，标题、玩法和故事首尾呼应。"
+  - point: P30
+    vote: agree
+    reason: "与 P31 互斥。纸面制图设定能为每条规则提供世界观解释，比设施检修更贴合四色定理。"
+  - point: P31
+    vote: disagree
+    reason: "工业设施设定与四色、地图上色的主题关联弱，故事显得割裂。"
+  - point: P32
+    vote: agree
+    reason: "把掉底解释为掉进下方相邻的区域，让特色规则在故事里自然成立。"
+  - point: P33
+    vote: agree
+    reason: "叙事极简、可跳过，有故事又不打断游玩节奏。"
+  - point: P34
+    vote: disagree
+    reason: "与 P35 互斥。13 段关卡工作量大，在一次性交付里很难保证每段都打磨好、都能跑通。"
+  - point: P35
+    vote: agree
+    reason: "四个主关加一个综合终章，既承接 V1 结构又有高潮，范围也可控。"
+  - point: P36
+    vote: agree
+    reason: "保证安全路线和危险间的缓冲，是公平可通关的底线。"
+  - point: P37
+    vote: agree
+    reason: "用量化指标控制难度曲线，可以测试也可以审查。"
+  - point: P38
+    vote: agree
+    reason: "全程序化绘制，风格统一，也彻底消除资源路径问题。"
+  - point: P39
+    vote: disagree
+    reason: "复古贴图模式与新的视觉风格冲突，增加维护面，收益有限。"
+  - point: P40
+    vote: agree
+    reason: "纸张制图手账的风格与地图上色的故事高度一致，最容易做出辨识度。"
+  - point: P41
+    vote: disagree
+    reason: "与纸面墨线主题冲突，两种主视觉风格只能选一个，我选纸面风格。"
+  - point: P42
+    vote: agree
+    reason: "没有美术资源时，动效和区域涂色转场是出质感的主要手段。"
+  - point: P43
+    vote: agree
+    reason: "程序合成音频，零版权、零加载失败，还带静音开关。"
+  - point: P44
+    vote: agree
+    reason: "关键时机音画双重提示，静音也能完整游玩，提升可达性。"
+  - point: P45
+    vote: agree
+    reason: "标题、选关、暂停、结算补齐游戏闭环，是成品感的必要条件。"
+  - point: P46
+    vote: agree
+    reason: "等比缩放并适配高 DPI，在不同屏幕上都清晰可用。"
+  - point: P47
+    vote: agree
+    reason: "install、test、build 全部退出码为 0，是跑通最基本的客观标准。"
+  - point: P48
+    vote: agree
+    reason: "原项目零变更、代码无绝对路径，直接对应用户约束和 V1 的已知缺陷。"
+  - point: P49
+    vote: agree
+    reason: "核心机制都有单测守护，node 自带覆盖率功能即可度量（具体参数未核实）。"
+  - point: P50
+    vote: agree
+    reason: "用户只验收结果，一条命令就能打开游玩最重要。"
+```

@@ -1,0 +1,9 @@
+
+> lint
+> node scripts/lint-levels.mjs
+
+level1 OK  coins=8 robots=2 doors=3 fires=0 reachable=yes nocoin=yes phases=ok L→>=10
+level2 OK  coins=8 robots=2 doors=3 fires=0 reachable=yes nocoin=yes phases=ok L→>=3
+level3 OK  coins=8 robots=1 doors=6 fires=0 reachable=yes nocoin=yes phases=ok L→>=6
+level4 OK  coins=8 robots=2 doors=3 fires=21 reachable=yes nocoin=yes phases=ok L→>=6
+level5 OK  coins=8 robots=2 doors=7 fires=8 reachable=yes nocoin=yes phases=ok

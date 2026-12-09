@@ -1,0 +1,3 @@
+2026-12-09 22:37:33 启动；强度 medium；选人工具输出 seats=[claude:opus, agy:pro, codex:high]，fact_checker=agy:pro
+2026-12-09 22:40:24 三席方案回收完毕；拆出 P01-P50
+2026-12-09 22:50:18 复议2轮完成；核查8/8属实；report.md 已写

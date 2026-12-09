@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>四色定理 · Four Color Theorem V2</title>
+  <meta name="description" content="A paper-atlas stealth platformer: four mutually adjacent lands, one ink hero.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23F4ECDA'/%3E%3Cpath d='M16 1a15 15 0 0 1 13 7.5L16 16z' fill='%234F86B8'/%3E%3Cpath d='M29 8.5A15 15 0 0 1 16 31V16z' fill='%23E0B13E'/%3E%3Cpath d='M16 31A15 15 0 0 1 3 8.5L16 16z' fill='%236E9F5B'/%3E%3Ccircle cx='16' cy='16' r='6' fill='%23D2603F'/%3E%3Ccircle cx='16' cy='16' r='15' fill='none' stroke='%232B2A33' stroke-width='1.5'/%3E%3C/svg%3E">
+  <style>
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    body {
+      background: radial-gradient(ellipse at center, #2A2520 0%, #221E1A 60%, #1A1714 100%);
+      color: #F4ECDA;
+      font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+      -webkit-user-select: none; user-select: none;
+    }
+    #game {
+      position: absolute; display: block;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.55), 0 0 0 1px rgba(0,0,0,0.4);
+      touch-action: none; outline: none;
+    }
+    #boot-msg {
+      position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+      max-width: 560px; padding: 20px 24px; line-height: 1.6;
+      background: #F4ECDA; color: #2B2A33; border-radius: 4px; box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+      font-size: 15px; display: none; text-align: center;
+    }
+    body.ready #boot-loading { display: none; }
+    #boot-loading { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); opacity: 0.6; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <canvas id="game" width="960" height="640" tabindex="0" aria-label="Four Color Theorem V2 game canvas"></canvas>
+  <div id="boot-loading">展开地图册…</div>
+  <div id="boot-msg"></div>
+  <noscript>
+    <div style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#F4ECDA;color:#2B2A33;padding:20px;border-radius:4px">
+      需要启用 JavaScript。请运行 <code>npm start</code> 并打开 http://127.0.0.1:5173/ 。
+    </div>
+  </noscript>
+  <script type="module" src="src/game/main.js"></script>
+  <script>
+    // ES modules do not load from file:// — tell the player how to start it.
+    setTimeout(function () {
+      if (!document.body.classList.contains('ready')) {
+        var el = document.getElementById('boot-msg');
+        if (el && el.style.display !== 'block') {
+          el.innerHTML = '地图册没能打开。<br>请在项目目录运行 <code>npm start</code>，然后访问 <b>http://127.0.0.1:5173/</b><br><small>（直接双击 index.html 用 file:// 打开时，浏览器会拦截 ES 模块。）</small>';
+          el.style.display = 'block';
+        }
+      }
+    }, 4000);
+  </script>
+</body>
+</html>

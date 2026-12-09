@@ -1,0 +1,8 @@
+# 复盘（仅调权建议，用户确认后才改 capability-matrix）
+adopted_points_by_origin:  # 结论中首次提出者计数（多源共享算各一次）
+  note: 见 point-origins.yaml 与 tally.md
+observations:
+  - "A(codex) 是 7 条 2:1 中唯一的反对票来源，理由侧重可验证性与逻辑严谨（P29 定理表述被其指出后 3 席一致修正）。"
+  - "C(agy) 方案提出的四色开关砖、像素风、复古模式均被否决，创意多但贴合度较低。"
+  - "B(claude) 的零依赖/字符网格/BFS 等工程主张多被采纳。"
+suggestion: "无需调权；保持 discussion 原型三席配置。"

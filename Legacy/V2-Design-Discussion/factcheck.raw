@@ -1,0 +1,21 @@
+| 编号 | 结论 | 出处 | 摘录 | 访问日期 |
+| :--- | :--- | :--- | :--- | :--- |
+| F1 | 属实 | [Node.js Documentation — Test runner](https://nodejs.org/api/test.html) | "The `node:test` module facilitates the creation of JavaScript tests." | 2026-12-09 |
+| F2 | 属实 | [MDN Web Docs — OscillatorNode](https://developer.mozilla.org/en-US/docs/Web/API/OscillatorNode) / [AudioBuffer](https://developer.mozilla.org/en-US/docs/Web/API/AudioBuffer) | "The `OscillatorNode` interface represents a periodic waveform, such as a sine wave." | 2026-12-09 |
+| F3 | 属实 | [Chrome for Developers — Autoplay policy in Chrome](https://developer.chrome.com/blog/autoplay/) | "If an `AudioContext` is created before the document receives a user gesture, it will be created in the 'suspended' state, and you will need to call `resume()` after the user gesture." | 2026-12-09 |
+| F4 | 属实 | [MDN Web Docs — JavaScript modules](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules) / [Reason: CORS request not HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS/Errors/CORSRequestNotHttp) | "CORS requests may only use the HTTP or HTTPS URL scheme." | 2026-12-09 |
+| F5 | 属实 | [MDN Web Docs — CanvasRenderingContext2D: imageSmoothingEnabled](https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/imageSmoothingEnabled) | "The `imageSmoothingEnabled` property of the `CanvasRenderingContext2D` interface determines whether scaled images are smoothed (`true`, the default) or left unsmoothed (`false`)." | 2026-12-09 |
+| F6 | 属实 | [Appel & Haken (1976), *Bull. Amer. Math. Soc.* 82(5), 711–712](https://doi.org/10.1090/S0002-9904-1976-14122-5) | "THEOREM. Every planar map can be colored with at most four colors." | 2026-12-09 |
+| F7 | 属实 | [Wolfram MathWorld — Four-Color Theorem](https://mathworld.wolfram.com/Four-ColorTheorem.html) / [Robin Thomas (1998), *Notices of the AMS*](https://thomas.math.gatech.edu/PAP/update.pdf) | "The four-color theorem states that every finite planar graph with no self-loops has a proper vertex coloring using at most four colors." | 2026-12-09 |
+| F8 | 属实 | [MDN Web Docs — Window: localStorage](https://developer.mozilla.org/en-US/docs/Web/API/Window/localStorage) / [Same-origin policy](https://developer.mozilla.org/en-US/docs/Web/Security/Same-origin_policy) | "Two URLs have the same origin if the protocol, port (if specified), and host are the same for both." | 2026-12-09 |
+
+### 核查员补充
+
+1. **Node.js `node:test` 版本与稳定性细节（关联 F1）**：`node:test` 模块自 v18.0.0 引入（并反向移植至 v16.17.0），而命令行参数 `--test` 于 v18.1.0 加入；该特性在 v18 为实验状态，自 v20.0.0 起转为稳定（Stability: 2），在 Node.js v26（2026-05-05 发布，2026-10-28 进入 Active LTS）中保持稳定。
+2. **Web Audio API 播放 `AudioBuffer` 的必要组件（关联 F2）**：程序合成音频无需外部音频文件，但 `AudioBuffer` 仅是内存 PCM 数据容器而非音频节点，实际播放需配合 `AudioContext`（含 `destination`）与 `AudioBufferSourceNode`；`OscillatorNode` 与 `GainNode` 亦需在 `AudioContext` 音频图中连接输出。
+3. **自动播放策略的例外与有效手势类型（关联 F3）**：桌面版 Chrome 在站点达到一定媒体参与度指数（MEI）或已获自动播放权限时，可能直接以 `running` 状态启动 `AudioContext`；需要手势恢复时，`click`、`keydown`、`touchend` 等交互事件可触发有效用户激活，而 `mousemove`、`scroll` 通常无效。
+4. **`file://` 下内联模块与外部模块的差异（关联 F4）**：在 `file://` 协议下因不透明源触发 CORS 拦截的是带 `src` 属性的外部 `<script type="module">` 以及模块 `import` 请求；不含 `src` 且无任何 `import` 的纯内联 `<script type="module">` 不发起外部脚本拉取。
+5. **Canvas 像素锐利的两个补充条件（关联 F5）**：修改 `canvas.width` 或 `canvas.height` 会重置 2D 上下文状态，使 `imageSmoothingEnabled` 恢复默认值 `true`（重置尺寸后须重新赋值 `false`）；另外 `imageSmoothingEnabled = false` 仅控制 Canvas 内部绘制缩放（如 `drawImage`），若通过 CSS 放大 `<canvas>` 元素本身，还需设置 CSS `image-rendering: pixelated;`。
+6. **四色定理证明的完整署名与后续进展（关联 F6）**：1976 年《美国数学会公报》公告论文署名为 Kenneth Appel 与 Wolfgang Haken；1977 年发表于《伊利诺伊数学杂志》的完整证明分为两部分，其中第二部分（*Part II: Reducibility*，含计算机程序实现）由 Appel、Haken 与 John A. Koch 合著。后续 Robertson、Sanders、Seymour 与 Thomas（1996/1997）将不可避免可约构型集简化至 633 个，Georges Gonthier（2004/2005）在 Coq 中完成了形式化验证。
+7. **“不存在五个两两相邻区域”同样不构成上界证明（关联 F7）**：平面上最多存在四个两两相邻区域（$K_4$ 平面而 $K_5$ 非平面），但仅排除 $K_5$ 仍不足以证明“任意平面图至多需四色”（一般图论中色数可高于团数；1885 年 Baltzer 等曾误以此为证明，1959 年由 Coxeter 指出该谬误）。
+8. **`localhost` 隔离粒度与存储异常（关联 F8）**：`http://localhost:3000` 与 `http://localhost:8080`、以及 `http://localhost` 与 `http://127.0.0.1` 均属于不同源，彼此不共享 `localStorage`；在禁用存储的隐私设置或超出配额时，访问或写入 `localStorage` 仍可能抛出 `SecurityError` 或 `QuotaExceededError`。

@@ -1,0 +1,1 @@
+if (process.argv[1]?.endsWith('serve.mjs')) setTimeout(() => process.exit(0), 5000);

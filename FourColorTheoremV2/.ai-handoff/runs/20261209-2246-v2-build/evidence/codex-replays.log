@@ -1,0 +1,1750 @@
+WARNING: This thread is configured to ask a human for approval. `codex exec` runs non-interactively and immediately rejects approval requests it receives.
+- To review requests yourself, run this turn from the TUI.
+- To change the thread's saved reviewer, pass `--config 'approvals_reviewer="auto_review"'` to `codex exec resume`.
+- To disable approval prompts for this and future turns, pass `--config 'approval_policy="never"'` to `codex exec resume`.
+OpenAI Codex v0.175.0
+--------
+workdir: C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+model: gpt-6.2-sol
+provider: openai
+approval: on-request
+sandbox: workspace-write [workdir, /tmp, $TMPDIR]
+reasoning effort: none
+reasoning summaries: none
+session id: 01a25b30-a802-7ea0-9ea2-fd906f3d1319
+--------
+user
+你是 implementer（codex），负责任务 T-replays。工作目录 FourColorTheoremV2/。../FourColorTheorem/ 只读不得修改。
+1. 阅读 .ai-handoff/runs/20261209-2246-v2-build/plan.md §4（回放格式、测试）、§9、§10 AC-1/AC-6，以及 levels-draft.md 末尾关卡设计师写的每关主路线说明。关卡在 src/levels/level1..5.js（owner 是关卡设计师，你只读）。
+2. 编写 tests/replays/level{1..5}.json（全色晶路线）与 level{1..5}-nocoin.json（零色晶路线），以及 tests/levels.test.mjs、tests/replays.test.mjs。用 scripts/replay.mjs（--trace）迭代调试。全色晶回放应在终点前收齐本关全部色晶；nocoin 回放 coins=0 通关。第 5 关主回放到达 victory。
+3. 如果某条路线在真实物理下确实走不通（不是回放写法问题），不要改 src/levels：把问题写进 .ai-handoff/runs/20261209-2246-v2-build/req-codex-to-agy.md（关卡、坐标、原因、建议的最小改图），并在交接卡中标 blocked 该条；其余继续完成。
+4. 不要改 src/core 的公开接口；若发现 core 缺陷，可在 src/core 内修复并补单测，交接卡里写明。不要动 src/game、src/render、src/ui、src/audio、src/story、index.html（另一岗位正在写）。
+5. 自检：npm.cmd test、npm.cmd run coverage、npm.cmd run lint 全部退出 0。
+6. 写交接卡 .ai-handoff/runs/20261209-2246-v2-build/cards/codex-replays.md（≤500 token：每条回放的帧数/色晶数/结果；blocked 项；core 修改）。
+
+2026-12-09T14:24:06.430545Z  WARN codex_mcp_startup: MCP server unavailable server_name="browseros-neo" reason="startup still pending; omitted from this turn"
+2026-12-09T14:24:10.114959Z ERROR codex_models_manager::manager: failed to refresh available models: request timed out
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+我先核对回放格式、验收条件和五关路线，再用真实物理验证每条回放。
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command "ls; rg -n '§|"'^#|AC-1|AC-6'"' .ai-handoff/runs/20261209-2246-v2-build/plan.md; rg --files --hidden -g '*levels-draft*' -g '"'!node_modules'"'" in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 738ms:
+
+
+    Directory: C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+d-----         12/9/2026  10:46 PM                .ai-handoff                                                          
+d-----         12/9/2026  11:16 PM                scripts                                                              
+d-----         12/9/2026  11:23 PM                src                                                                  
+d-----         12/9/2026  11:19 PM                tests                                                                
+-a----         12/9/2026  11:15 PM            580 package.json                                                         
+1:# Four Color Theorem V2 — 架构与实施计划（plan.md）
+9:## 0. 关键决策速览
+25:| 空中水平速度 | **保留**：走出边缘时保留当前 vx，只受轻微空气阻力（120 px/s²），空中无输入控制。结果：普通步行跨不过"2 格宽、对岸低 1 格"的缺口，冰面全速可以（冰面滑跃，§2.3 表） |
+27:| 研究采纳 | research.md 前 8 条：#1 #2 #5 #6 #7 #10 #13 #14 全部落入本计划（分别见 §2.3/§2.4、§3.3/§3.4、§5.6/§8、§3.4、§6.4/§6.5、§2.4/§3.3、§5.4/§6.5、§6.4） |
+31:## 1. 目录结构与所有权
+37:├─ package.json                  codex   "type":"module"，零依赖，scripts 见 §1.1
+42:│  │  ├─ constants.js                    TILE、FPS、物理常数（§2.3）
+64:│  └─ story/script.js            claude  §7.1、§7.3–7.5 文案（关名/笔记不在此，见 §7.2）
+68:│  ├─ lint-levels.mjs                    关卡静态检查（§3.4）
+77:### 1.1 package.json scripts（codex）
+93:## 2. 核心模拟契约（owner: codex）
+95:### 2.1 公开 API（`src/core/index.js`）
+112:export function createReplayDriver(replay) {}     // → ReplayDriver（§4.1，逐帧；runReplay 与浏览器 ?replay 共用）
+141:### 2.2 GameState 与 LevelData（渲染/音频只读）
+172: * @property {number} phaseClock         机关相位时钟（见 §2.3）
+182: * @property {boolean} quickReturn       true ⇔ 当前关是因从更高关（from>to）掉落而进入；详见 §2.4
+214:### 2.3 物理常数（`constants.js` 导出 `PHYS`；Antigravity 可在 `tuning.md` 提调参请求，由 codex 落地）
+257:### 2.4 规则细则
+269:**检查点 `K`**（可选，P23）：只放在回放显示重跑成本高的关卡；触碰即设 `checkpoints[levelIndex]`、入账 pending、发 `checkpoint`（每关每次尝试只发一次）。lint 校验其安全（§3.4）。
+273:### 2.5 事件（`state.events`；step 只追加，胶水每次 step 后 `drainEvents`）
+299:## 3. 关卡数据格式（内容 owner: agy；格式/解析 owner: codex）
+301:### 3.1 文件形态（`src/levels/levelN.js`）
+308:  note: '先学会走路：标尺、折痕，和擦除者的脚步。',   // 标题卡笔记 ≤25 字，文本照抄 §7.2
+318:### 3.2 字符图例
+329:| `c` | 色晶 | 可悬空（空中色晶用于滑跃/飞渡支线）；**不得位于单行必经通道或梯口**（见 §3.3） |
+336:每格只有一个字符，故实体格下方的地形由图例本身决定（实体格自身为 EMPTY，D 为 DOOR，> 为 FLAG）。解析结果 `LevelData` 的完整类型见 §2.2。
+338:### 3.3 五关意图（采纳 research.md 的节拍草图；Antigravity 据此起草地图，V1 布局见附录 A 可作素材）
+364:- 承 (3–22, 11–16)：左梯登至中层 y≈12 向右折返，面前 3 格宽竖井，对岸站立行 y=14（低 2 格 = g3·d2）。无风走下 → 掉进下方回收层（有梯回爬）；gust 期间迈出 → 顺风飞渡到对岸 (16,14)（96px > 80px，余量 16），串 2 枚空中色晶（§2.3 表）。另设纯安全绕行梯道。
+379:- 转 风+火+擦除者 (8–34, 6–10)：从右向左逆风穿三段走廊，间歇 2 格火砖，每 6 格一道无火折痕（门内同时避风+隐身）；风 150 帧与火 200 帧在 600 帧大周期内留出多个"无风无火"窗口（§3.4 相位检查保证）。
+382:### 3.4 `scripts/lint-levels.mjs`（codex）——错误=退出码 1，警告仅打印
+404:## 4. 回放与测试（owner: codex）
+406:### 4.1 回放格式 `tests/replays/levelN.json`
+447:### 4.2 测试文件（`node --test`）
+451:| `movement.test.mjs` | 0.08s（5 帧±1）达 WALK_MAX；摩擦停止；左右同按不动；墙阻挡；走下平台开始下落；空中保留 vx 并按 AIR_DRAG 衰减、空中输入无效；FALL_MAX 钳制；land 事件阈值；**§2.3 滑跃表前两行**（步行掉入 g2d1，冰满速越过 g2d1）；同高 1 格缺口必掉 |
+472:## 5. 渲染 / UI / 音频契约（owner: claude）
+474:### 5.1 主循环（`src/game/main.js`）
+494:### 5.2 画布缩放
+497:### 5.3 相机（render/camera.js）
+500:### 5.4 场景（ui/scenes.js 场景栈）
+504:| story | 3 张卡（§7），每张墨迹插画由代码绘制 + 文字逐字浮现；任意键下一张，Esc 跳过全部；只在首次开始时自动出现 | →levelSelect 或直接第 1 关（首次） |
+509:| gameOver | 墨水干涸画面 + 文案（§7），"蘸墨重来" | Enter → continueAfterGameOver |
+510:| ending | §7 结局文案，地图四区依次上色，最后制作名单滚动 | Enter → title |
+512:### 5.5 HUD（960×640 内）
+519:### 5.6 音频（audio/*）读取
+520:- 事件 → SFX（§8）。`windWarn`/`fireWarn`/`robotTurnWarn` 必须音画双提示（P44，research #5）：声音在事件所在帧立即以 `ctx.currentTime` 触发（零排程延迟），而对应视觉预警在前 3 帧内淡入——于是声音自然领先画面 2–3 帧；危险结束前 0.2s 由 `gustEnding`/`fireEnding` 给一声柔和收尾音。所有提示音与 BGM 音高同调（取当前关调式音），不刺耳。
+524:### 5.7 存档（save.js）
+525:key `fct2.save`，值 `{version:1, progress:Progress, settings:{muted, reducedMotion}, seenIntro:boolean}`（Progress 含 `bonusGiven`，均 0-based，见 §2.1）；读取失败或版本不符 → 丢弃并用默认值，不抛错。写入时机：levelComplete（非 quick）、checkpoint、victory、设置变更。选关：关卡 i 可选 ⇔ `i <= min(unlocked, 4)`，已着色 ⇔ `i < unlocked`。
+529:## 6. 美术方向（owner: claude）——"制图师的手账"
+531:### 6.1 总体
+534:### 6.2 调色板（render/palette.js 导出）
+552:### 6.3 背景与视差（由远到近）
+560:### 6.4 瓦片与物件
+571:### 6.5 粒子与特效（render/particles.js、fx.js）
+581:### 6.6 字体（仅系统字体）
+589:## 7. 故事文案（owner: claude；§7.1/7.3–7.5 写入 `src/story/script.js`，§7.2 写入 `src/levels/*`）
+591:### 7.1 开场三卡
+609:### 7.2 关卡标题卡（关名 / 笔记 ≤25 字）
+610:本表是**规格**：总控写 `src/levels/levelN.js` 时把 name/nameEn/note/noteEn 逐字抄入，之后那里是唯一数据源（`src/story/script.js` 只存 §7.1、§7.3–7.5，不含关名与笔记）。
+621:### 7.3 其他文案
+627:### 7.4 结局
+638:### 7.5 制作名单
+651:## 8. 音频规格（owner: claude，纯 Web Audio 合成）
+692:## 9. 任务分解
+698:| **T-core** | codex | 本计划 | `src/core/**`、`tests/fixtures/**`、`tests/{parse,movement,ice,ladder,door,robot,wind,fire,lives,coins,fall,flow,determinism}.test.mjs` | §2 全部 API 与规则 | 单测全过；`npm run coverage` 达标；core 无 DOM/随机/时间 |
+699:| **T-tooling** | codex | — | `package.json`、`scripts/**`、`tests/{tooling,lint}.test.mjs` | serve/build/lint/replay CLI，`lintLevel` 导出 | §1.1 全部 script 可运行；tooling 测试过 |
+700:| **T-levels** | agy（总控写入） | 本计划 §3 | `src/levels/**` | 5 关地图 + 参数 + 文案字段（note 取自 §7.2） | `npm run lint` 0 错误；每关满足 §3.3 节拍 |
+703:| **T-render** | claude | 本计划 §2.2/§6 | `src/render/**` | 纸面、瓦片、精灵、粒子、相机、fx、缩放 | 用 fixture/正式关卡可渲染 5 关，60fps（中端笔记本 1080p），无报错 |
+704:| **T-ui-story** | claude | T-render 接口 | `src/ui/**`、`src/story/**`、`index.html` | §5.4 所有场景、HUD、§7 文案 | 全部场景可达且可返回 |
+705:| **T-audio** | claude | §2.5 事件 | `src/audio/**` | §8 BGM + SFX + 静音 | 每个事件有声音；M 静音持久化 |
+706:| **T-integrate** | claude | 以上全部 | `src/game/**` | 主循环、输入、存档、dev 模式（`?debug=1` `?replay=levelN` `?record=1`）、Chrome 冒烟 | §10 全部 AC |
+715:## 10. 验收标准
+717:- **AC-1** `npm test` 退出码 0（含全部单测、关卡 lint 测试、10 条回放、tooling 测试）。
+722:- **AC-6** 5 关主回放均到达 `levelComplete`（第 5 关后 `advanceLevel` → `victory`），nocoin 回放 coins=0 通关。
+726:- **AC-10** 存档：通关第 1 关后刷新页面，"继续"可用，选关显示第 1 关已着色；损坏存档不致崩溃。
+727:- **AC-11** `git status` 显示 `FourColorTheorem/` 零变更；`grep -rE "[A-Za-z]:\\\\|/Users/" FourColorTheoremV2/src FourColorTheoremV2/scripts FourColorTheoremV2/tests` 无命中（无绝对路径）。
+728:- **AC-12** 零第三方依赖：package.json 无 dependencies/devDependencies；无 node_modules 需求；页面不请求任何外部网络资源（无 CDN、无外链字体）。
+729:- **AC-13** 结局文案不含"证明"四色定理的表述；文案中所有关名/笔记与 §7 一致。
+733:## 11. 风险与对策
+737:| AI 手写条件回放在冰/风段不稳定 | AC-6 卡住 | 条件化步骤（`until`+相位条件）；`scripts/replay.mjs --trace` 输出失败点；必要时 agy 放宽该段 |
+738:| 三方并行但接口漂移 | 集成返工 | §2 为唯一契约；codex 先出桩；变更走 `contract-change.md` |
+740:| 保留空中 vx 后，阵风中步行会被意外送过 2–3 格缺口 | 关卡出现非预期捷径 | §2.3 滑跃表；lint BFS 不计滑跃（主路线不依赖）；回放与 agy 试玩检查风关缺口；需要时把对岸改为同高（同高缺口必掉） |
+749:| 误改 V1 目录 | AC-11 失败 | 所有任务写入范围白名单；集成前 `git status` 检查 |
+753:## 12. 复核处理记录（plan-review.md，Antigravity）
+759:| P0-1 | 相位检查默认参数下无解、跨层误报 | 采纳建议①+②：改为"非致命窗口"（风≠gust、相关火≠on、无相关擦除者），相关危险限同行 `dy=0`、`\|dx\|≤2`、中间无墙；保留"每 600 帧半段 ≥2 个 ≥30 帧窗口"并在 §3.4 给出演算：风+A=3 窗、风+B=3 窗、纯风 4 窗、纯火 3 窗。补充"同锚点 A/B 混合即错误"（A/B 互补必死锁）。不需要给终章设 wind.offset。 |
+760:| P0-2 | TILE_KIND 未定义、LevelData 类型不全 | §2.1 constants.js 给出 `TILE_KIND`、`COLOR_KEYS`、`WIND_DEFAULTS`、`FIRE_DEFAULTS` 具体值并从 index.js 导出；§2.2 补全 LevelData（下标公式、checkpoint/flags/spawns 结构）；Coin.x/y 明确为格中心像素。 |
+761:| P0-3 | 无逐帧回放 API | 新增 `createReplayDriver(replay)`（§4.1），runReplay 基于它实现；浏览器 `?replay=<name>` → `tests/replays/<name>.json`，同一驱动；replays.test 断言两种用法结果一致。 |
+763:| P1-1 | L→> 阈值三处矛盾 | 统一为 >12 警告、>25 错误（§3.4 标注"唯一口径"）；AC-3 改为无错误 + 警告需处理/说明；§11 同步。 |
+765:| P1-3 | 第 3 关坐标与滑跃表矛盾、表未扣阻力 | 按 60Hz 离散积分重算整张表（脚本实算值写入 §2.3），定"设计滑跃余量 ≥8px"：冰滑跃 = g2·d1（余量 11），顺风飞渡 = g3·d2（余量 16），冰 g3·d2 仅 5px 列为不可设计；第 3 关对岸改为 (16,14)；冰滑跃前 ≥4 格纯冰助跑。 |
+766:| P1-4 | 引导色晶可能堵路 | §3.3 通用规则新增"色晶绝不堵路"，第 1 关引导色晶改放侧台/盲端；图例 `c` 行同步；lint"色晶当墙"BFS 判错。 |
+768:| P1-6 | 文案跨 owner 重复 | §7.2 补齐 5 关 noteEn，统一"标尺"；规定 `src/levels/levelN.js` 为关名/笔记唯一数据源，script.js 不存；lint 要求 noteEn 存在。 |
+777:## 附录 A：V1 关卡转写（agy 底稿参考）
+788:##########H......H.c...c................
+802:########################################
+824:##~~~~~~############~~~~~~~~~~~#...#####
+834:########H......H########H......H########
+846:########........########........########
+859:#####H..H#....H.....H####H####.H.......>
+868:######...###.......#######..............
+.ai-handoff\runs\20261209-2246-v2-build\levels-draft.md
+.ai-handoff\runs\20261209-2246-v2-build\levels-draft.err
+
+
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command '$p='"'.ai-handoff/runs/20261209-2246-v2-build'; (Get-Content \""'$p/plan.md" -Encoding utf8)[405..470]; Get-Content "$p/levels-draft.md" -Encoding utf8 -Tail 65; ls src/levels; ls tests; cat scripts/replay.mjs' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 622ms:
+### 4.1 回放格式 `tests/replays/levelN.json`
+为了让 AI 能"写"出回放而非录制，步骤支持条件推进（全部确定性）：
+```json
+{
+  "level": 3,
+  "entry": "start",
+  "description": "主路线 + 全部色晶",
+  "expect": { "event": "levelComplete", "maxFrames": 7200, "coins": "all", "maxDeaths": 0 },
+  "steps": [
+    { "hold": "R", "frames": 30 },
+    { "hold": "R", "until": { "tileXMin": 8 }, "max": 300 },
+    { "hold": "U", "until": { "grounded": true, "climbing": false }, "max": 240 },
+    { "hold": "",  "until": { "windPhase": "calm" }, "max": 200 },
+    { "hold": "A", "frames": 1 }, { "hold": "", "frames": 1 },
+    { "hold": "",  "until": { "robotAway": { "id": "r2", "minDist": 96 } }, "max": 600 },
+    { "hold": "L", "until": { "firePhase": "off", "tileXMax": 20 }, "max": 400 }
+  ]
+}
+```
+- `hold`：由 `L R U D A` 组成的字符串（A=action 按住；连续两步 A 中间需有一步无 A 才能形成新的上升沿）。
+- `frames` 与 `until` 二选一；`until` 的所有键需同时满足；`max` 超时 → 失败并报告 `{stepIndex, frame, player:{x,y,tx,ty,anim}}`。
+- 条件键：`tileXMin/tileXMax/tileYMin/tileYMax`（玩家中心所在格）、`grounded`、`climbing`、`hidden`、`windPhase`、`firePhase`（A 组）、`firePhaseB`、`robotAway{id,minDist}`（与该擦除者中心距离 ≥minDist 且其 dir 背离玩家）、`phase`。
+- 步骤执行完后再空跑最多 120 帧等待 `expect.event`。`coins`: `"all"` | 数字（精确） | 省略。nocoin 回放：`"coins": 0`。
+- 浏览器 `?record=1`（claude 实现，`src/game/dev.js`）：从进入关卡开始录制，输出纯 `{hold,frames}` 的 RLE 形式（兼容同一格式）；触旗时自动 `console.log` 完整 JSON 并在结算便签上显示"下载回放"按钮（Blob 下载 `levelN-rec.json`）；F9 随时停止并导出。
+
+**逐帧驱动（codex，`src/core/replay.js`，从 index.js 导出）**——`runReplay` 与浏览器 `?replay` 共用同一实现，条件解析只此一份：
+```js
+/** @typedef {Object} ReplayDriver
+ * @property {(state:GameState)=>InputState|null} nextInput  读当前 state，评估当前步骤的 until/frames，
+ *           返回本帧应施加的输入；全部步骤结束后进入"宽限期"返回空输入，宽限 120 帧后或出错返回 null
+ * @property {boolean} done          步骤已全部完成
+ * @property {string|null} error     超时等失败原因，如 "step 7 timeout at frame 812 player(14,9) anim=fall"
+ * @property {number} stepIndex
+ */
+export function createReplayDriver(replay) {}
+/** runReplay：state=createGame(levelDefs,{startLevel:replay.level-1}); entry='fall' 时 gotoLevel(state,i,'fall');
+ *  循环 { inp=driver.nextInput(state); if(!inp) break; step(state,inp); 收集 drainEvents; 遇到 expect.event 即停 }
+ *  → {ok, frames, reason?, events, stats, trace?}；ok 需同时满足 expect.coins / maxDeaths / maxFrames。 */
+```
+浏览器 `?replay=<name>`（仅开发服务器）：`fetch('tests/replays/<name>.json')`（相对 index.html；`<name>` 仅允许 `[a-z0-9-]+`），创建 game 后每次 step 前调用 `driver.nextInput(state)` 代替键盘输入，跳过故事卡，触旗后照常显示结算。dist 下文件不存在 → 页面左下角提示"回放仅在 npm start 下可用"，不报错。
+
+### 4.2 测试文件（`node --test`）
+| 文件 | 内容 |
+|---|---|
+| `parse.test.mjs` | 图例解析、ID 生成、梯顶标记、巡逻范围计算（墙/悬崖/`\|`/边缘） |
+| `movement.test.mjs` | 0.08s（5 帧±1）达 WALK_MAX；摩擦停止；左右同按不动；墙阻挡；走下平台开始下落；空中保留 vx 并按 AIR_DRAG 衰减、空中输入无效；FALL_MAX 钳制；land 事件阈值；**§2.3 滑跃表前两行**（步行掉入 g2d1，冰满速越过 g2d1）；同高 1 格缺口必掉 |
+| `ice.test.mjs` | 冰上 ICE_MAX；滑行距离 110–125px；反向减速；踩上 `#` 摩擦垫恢复普通参数；离开冰面恢复普通参数 |
+| `ladder.test.mjs` | 偏离 >10px 不能爬；吸附；爬到顶站立；从梯顶按下进入；爬梯中左右离开；梯中无重力；梯顶可站立行走；**下落经过梯子时按住 up/down 抓梯；松开后第 5 帧内仍能抓、第 6 帧不能** |
+| `door.test.mjs` | 进门条件；DOOR_BUFFER（提前 6 帧按 action 滑到门处仍进门）；冰上高速进门 vx 立即为 0；12 帧过渡；过渡期 action 忽略；hidden 不可移动；擦除者穿过不致死；hidden 免疫风 |
+| `lint.test.mjs` | 用 fixtures 构造违规关卡逐条触发 lint 错误：S 缺失、色晶堵单行通道（nocoin 不可达）、L→> >25、L 旁色晶不可达、F 与 D 水平相邻、锚点同时有 A/B 火、擦除者造成的相位死锁；并断言默认风+火 A 的锚点得到 3 个窗口 |
+| `robot.test.mjs` | 往返；端点 18 帧 warn + 事件；碰撞致死；invuln 期间不致死；重生后回出生点 |
+| `wind.test.mjs` | 相位序列 calm→warn(36)→gust(36)；gust 位移=push·DT·帧数；climbing/hidden 免疫；墙挡；事件各一次 |
+| `fire.test.mjs` | A/B 组相位；warn 不致死、on 致死；hitbox 内缩；重生相位归零 |
+| `lives.test.mjs` | 死亡 -1、顿帧、45 帧后重生；lives 0→gameOver→continue 回 10 且本关重开；LIVES_MAX |
+| `coins.test.mjs` | 拾取 pending；死亡清空 pending 并复现；旗/检查点入账；banked 不可重拾不重复计数；全收集 +1 命仅一次；用 getProgress→createGame({progress}) 往返后不会再次发放（bonusGiven 持久化）；lives 不超过 LIVES_MAX |
+| `fall.test.mjs` | 掉底→上一关 L、不扣命、保留 pending、quickReturn=true；上一关触旗 levelComplete.quick=true、advanceLevel 回原关且 quickReturn=false（有检查点则落在检查点）；**第 1 关掉回自身 quickReturn 仍为 false，随后首次触旗 quick=false**；死亡重生保留 quickReturn；transition 40 帧 |
+| `flow.test.mjs` | levelComplete→advanceLevel→下一关；最后一关→victory；restartLevel 清 checkpoint/stats/pending；gotoLevel；debugSkip 无 debug 时 no-op；getProgress：unlocked 0-based（新档 0，通第 1 关后 1，通关全部后 5）、best 三项独立取优、quick 通关不写 best；step 只追加事件、drainEvents 清空；respawn 不发 levelStart；DYING 总长 45 含 hitstop |
+| `determinism.test.mjs` | 同一回放跑两次，逐帧 state 哈希一致；core 源码 grep 无 `Math.random`/`Date`/`document`/`window` |
+| `levels.test.mjs` | 对 `src/levels/index.js` 跑 lint 函数（lint 逻辑导出为 `scripts/lint-levels.mjs` 的 `lintLevel(def)`），全部无错误 |
+| `replays.test.mjs` | 遍历 `tests/replays/*.json`，全部 `ok`；每关必须有主回放（coins:"all"）和 nocoin 回放；另对一条回放用 createReplayDriver 手动逐帧驱动，结果与 runReplay 完全一致 |
+| `tooling.test.mjs` | build 到临时目录后 dist 含 index.html 与全部被引用模块；serve 对 `/`、`.js` MIME、`..` 穿越 返回正确 |
+
+单测使用 `tests/fixtures/` 的迷你关卡（如 12×6），不依赖正式关卡，保证 codex 不必等 agy。覆盖率门槛见 `npm run coverage`（src/core 行≥80%、函数≥80%、分支≥70%）。
+
+---
+
+    '....>...................................',
+    '....>.......D|..R..D...|...c............',
+    '...111~~~~~11111111111111H111...........',
+    '.........................H..............',
+    '......c..................H4.............',
+    '.....444H444444444444444444.............',
+    '........H...............................',
+    '....c...H..F|..D..ff.RD..FF.|D..F....#..',
+    '..4444444444444444444444444444444##H##..',
+    '...................................H....',
+    '................c..........c.......H....',
+    '................33H3H~~~~~~..c.....H.3..',
+    '..................H.H.........33H33333..',
+    '..................H.H....D......H.c.....',
+    '..................H.3333333333333333....',
+    '...S......FF...D..H.c2..................',
+    '..2222~~~~~~~~22222222..................',
+  ],
+};
+```
+
+=== FILE: src/levels/index.js ===
+```js
+import level1 from './level1.js';
+import level2 from './level2.js';
+import level3 from './level3.js';
+import level4 from './level4.js';
+import level5 from './level5.js';
+
+export default [level1, level2, level3, level4, level5];
+```
+
+---
+
+### 各关主路线与支线色晶说明（供回放作者参考）
+
+**第 1 关 · 青苔原（8 枚色晶；`L(13,5)→>(3,5)` 10 步）**
+1. 从 `S(2,16)` 右走下两级缓坡到 `(13,18)`，爬梯 `x=13` 至中层 `(13,12)`；底层右侧死角 `(17,18)`、`(19,18)` 与中层左侧 `(11,12)` 为顺路支线色晶。
+2. 中层 `y=12` 向右通过擦除者 `r0`（巡逻 `17..31`），利用非对称折痕 `D(21,12)` 避让，至右侧爬梯 `x=35` 登至上层 `(35,8)`。
+3. 上层 `y=8` 向左依次用折痕 `D(26,8)`、`D(20,8)` 避开 `r1`（巡逻 `16..29`）至梯 `x=12`；贪心支线可右摸 `(36,8)`（旁为 `x=37..38` 教学掉底口）、爬梯 `x=33` 取高台 `(29,5)`/`(25,5)`、左探 `(9,8)`。
+4. 爬梯 `x=12` 至顶层 `(12,5)`，零色晶路线直接左走触旗 `>(3,4..5)`；全色晶路线先右取 `L(13,5)` 旁的 `(15,5)` 再左走触旗。
+
+**第 2 关 · 霜湖（8 枚色晶；`L(6,5)→>(3,5)` 3 步）**
+1. 从 `S(2,17)` 右滑 8 格冰道到摩擦垫停稳，爬梯 `x=16` 至中层 `(16,13)`（梯右 `(19,17)` 与中层梯左 `(13,13)` 为支线色晶）。
+2. 中层 `y=13` 向右在原纸垫折痕 `D(24,13)` 急刹隐身避开 `r0`（巡逻 `20..33`），滑至梯 `x=37` 登至 `(37,7)`。
+3. 上层双轨分叉：安全/零色晶线从梯 `x=35` 下至 `y=10` 回收廊左走再从梯 `x=24` 上至 `(24,8)`（回收廊左端 `(21,10)` 为支线色晶）；贪心线在 `x=30..34` 满速左滑越 2 格低 1 格断口 `g2·d1`，连收 `(29,7)`、`(28,8)` 落于 `(27,8)` 原纸刹车区。
+4. 爬梯 `x=26` 至顶层 `(26,5)`（右行冰道可收 `(32,5)`、`(36,5)`，再右滑即 `x=38..39` 掉底口），向左经 `D(20,5)`、`D(14,5)` 避开 `r1`（巡逻 `10..23`）至 `>(3,4..5)`；`L(6,5)` 旁梯 `x=7` 上高台藏 `(6,2)`。
+
+**第 3 关 · 风麦田（8 枚色晶；`L(30,4)→>(36,4)` 6 步）**
+1. 从右下 `S(35,18)` 逆风左冲，听风歇节奏逐段借 `D(29,18)`→`D(23,18)`→`D(17,18)`→`D(11,18)` 避风至梯 `x=6`（最左 `(3,18)` 与中层左 `(4,11)` 为支线色晶），爬至 `(6,11)`。
+2. 中层分叉：安全/零色晶线从梯 `x=9` 下至 `y=15` 回收层右走、爬梯 `x=18` 至 `(18,13)`（回收层右端 `(20,15)` 为支线色晶）；贪心线在 `(12,11)` 踩 gust 顺风飞渡 3 格低 2 格竖井 `g3·d2`，连吃 `(13,11)`、`(15,13)` 落于 `(16,13)`，随后顺风右冲至梯 `x=36` 登至 `(36,8)`。
+3. 高空风廊 `y=8`（右端 `x=38..39` 为掉底口）逆风左走，借 `D(30,8)`、`D(24,8)` 同时避风与躲开 `r0`（巡逻 `21..33`）至梯 `x=18`（左端 `(15,8)` 为支线色晶），爬至顶层 `(18,4)`。
+4. 顶层左端 `(16,4)` 及 `L(30,4)` 旁梯 `x=31` 高台 `(29,1)` 为支线色晶；零色晶路线从 `(18,4)` 直接顺风右冲触旗 `>(36,3..4)`。
+
+**第 4 关 · 赤陶岭（8 枚色晶；`L(9,3)→>(3,3)` 6 步）**
+1. 从 `S(2,18)` 踏灭火焰窗右穿三组 `FF` 至梯 `x=20`（右端 `(22,18)` 为支线色晶），右侧蛇形攀升：梯 `x=20`→`y=15`（过 `ff(24..25)`，左端 `(18,15)` 为色晶）→梯 `x=29`→`y=12`（过 `FF(32..33)`，左端 `(27,12)` 为色晶）→梯 `x=36` 至节奏台 `(33..37,9)`（`K` 候选位 `(34,9)`，右缘 `(37,9)` 旁为 `x=38..39` 掉底口）。
+2. 中上层 `y=9` 向左穿 `ff(29..30)`，经 `D(22,9)`、单格 `F(19,9)`、`D(16,9)` 躲避 `r0`（巡逻 `12..25`）至梯 `x=8`；贪心支线可从梯 `x=6` 下至 `y=12` 低台、熄火窗穿 `FF(10..11)` 抢收 `(13,12)`、`(16,12)` 后原梯返回。
+3. 爬梯 `x=8` 至 `y=6` 右行，用 `D(14,6)` 避开 `r1`（巡逻 `11..21`）并踏灭窗过 `FF(19..20)` 至梯 `x=24`（右端 `(26,6)` 为支线色晶）。
+4. 爬梯 `x=24` 至顶层 `(24,3)`，左穿交替火桥 `ff(19..20)` 与 `FF(14..15)` 经 `L(9,3)` 触旗 `>(3,2..3)`（`L` 旁梯 `x=10` 上高台 `(12,1)` 为支线色晶）。
+
+**第 5 关 · 边界之心（8 枚色晶；终章无 `L`）**
+1. 起段冰+火：从 `S(3,18)` 趁 `FF(10..11)` 熄灭在霜蓝冰道提速右滑，至原纸垫借 `D(15,18)` 急刹避风后爬梯 `x=18` 至 `(18,13)`（梯右 `(20,18)` 与上口左 `(16,13)` 为支线色晶）。
+2. 承段风+冰：安全/零色晶线从梯 `x=20` 下至 `y=16` 回收廊（含 `D(25,16)`）右走爬梯 `x=32` 上至 `(32,14)`（右端 `(34,16)` 为色晶）；高手线在 `x=21..26` 冰道叠 gust 顺风越 3 格低 1 格断口 `g3·d1`，连收 `(27,13)`、`(29,14)` 落于 `(30,14)`，爬梯 `x=35` 至中性墨节奏台 `(33..36,10)`（`K` 候选位 `(36,10)`）。
+3. 转段风+火+擦除者：`y=10` 逆风左行，依次借 `D(29,10)`（越 `F(32)`）、`D(22,10)`（越 `FF(25..26)`）、`D(15,10)`（越 `ff(18..19)`）与避开 `r0`（巡逻 `13..27`），再越 `F(11)` 至梯 `x=8`（左端 `(4,10)` 旁为 `x=0..1` 掉底口）。
+4. 爬梯 `x=8` 至 `y=7`（左端 `(6,7)` 为色晶）顺风右冲至梯 `x=25` 登顶 `(25,4)`（右端 `(27,4)` 为色晶）；终段左走经 `D(19,4)` 过 `r1`（巡逻 `14..22`）至 `D(12,4)`，风歇后借无火苔绿冰道 `x=6..10` 轻滑直抵四色终旗 `>(4,3..4)`。
+
+
+    Directory: C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2\src\levels
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----         12/9/2026  11:23 PM            228 index.js                                                             
+-a----         12/9/2026  11:23 PM           1278 level1.js                                                            
+-a----         12/9/2026  11:23 PM           1250 level2.js                                                            
+-a----         12/9/2026  11:23 PM           1373 level3.js                                                            
+-a----         12/9/2026  11:23 PM           1322 level4.js                                                            
+-a----         12/9/2026  11:23 PM           1415 level5.js                                                            
+
+
+    Directory: C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2\tests
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+d-----         12/9/2026  11:17 PM                fixtures                                                             
+-a----         12/9/2026  11:19 PM           2495 coins.test.mjs                                                       
+-a----         12/9/2026  11:22 PM           4413 determinism.test.mjs                                                 
+-a----         12/9/2026  11:21 PM           1666 door.test.mjs                                                        
+-a----         12/9/2026  11:21 PM           2008 fall.test.mjs                                                        
+-a----         12/9/2026  11:17 PM           1322 fire.test.mjs                                                        
+-a----         12/9/2026  11:19 PM           2559 flow.test.mjs                                                        
+-a----         12/9/2026  11:17 PM            918 ice.test.mjs                                                         
+-a----         12/9/2026  11:17 PM           1609 ladder.test.mjs                                                      
+-a----         12/9/2026  11:19 PM           2303 lint.test.mjs                                                        
+-a----         12/9/2026  11:19 PM           1668 lives.test.mjs                                                       
+-a----         12/9/2026  11:20 PM           2442 movement.test.mjs                                                    
+-a----         12/9/2026  11:17 PM           1796 parse.test.mjs                                                       
+-a----         12/9/2026  11:17 PM           1140 robot.test.mjs                                                       
+-a----         12/9/2026  11:19 PM           3625 tooling.test.mjs                                                     
+-a----         12/9/2026  11:17 PM           1287 wind.test.mjs                                                        
+import { readFile } from 'node:fs/promises';
+import { runReplay } from '../src/core/index.js';
+import { loadLevelDefs } from './lint-levels.mjs';
+
+async function main([file, ...args]) {
+  if (!file || args.some(arg => arg !== '--trace')) throw new Error('Usage: node scripts/replay.mjs <replay.json> [--trace]');
+  const replay = JSON.parse(await readFile(file, 'utf8'));
+  const trace = args.includes('--trace');
+  const result = runReplay(await loadLevelDefs(), replay, { trace });
+  if (trace) for (const frame of result.trace) console.log(JSON.stringify(frame));
+  console.log(JSON.stringify({ ok: result.ok, frames: result.frames, stats: result.stats, reason: result.reason }));
+  if (!result.ok) process.exitCode = 1;
+}
+
+main(process.argv.slice(2)).catch(error => { console.error(error.message); process.exitCode = 1; });
+
+
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command "ls src/core; cat src/core/replay.js; cat src/core/index.js; rg -n 'export|state\\.' src/core/game.js; cat package.json; rg -n 'export|errors' scripts/lint-levels.mjs" in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 716ms:
+
+
+    Directory: C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2\src\core
+
+
+Mode                 LastWriteTime         Length Name                                                                 
+----                 -------------         ------ ----                                                                 
+-a----         12/9/2026  11:20 PM           3513 collide.js                                                           
+-a----         12/9/2026  11:11 PM            904 constants.js                                                         
+-a----         12/9/2026  11:14 PM           9596 game.js                                                              
+-a----         12/9/2026  11:20 PM           2709 hazards.js                                                           
+-a----         12/9/2026  11:21 PM            965 index.js                                                             
+-a----         12/9/2026  11:11 PM           2202 level-parse.js                                                       
+-a----         12/9/2026  11:21 PM           6528 player.js                                                            
+-a----         12/9/2026  11:21 PM           6279 replay.js                                                            
+-a----         12/9/2026  11:11 PM            298 rng.js                                                               
+-a----         12/9/2026  11:12 PM           1743 robots.js                                                            
+-a----         12/9/2026  11:11 PM           3817 types.js                                                             
+import { createGame, gotoLevel, step, drainEvents } from './game.js';
+import { tile, PLAYER_H, PLAYER_W } from './collide.js';
+import { EMPTY_INPUT } from './player.js';
+
+/** @typedef {import('./types.js').GameState} GameState */
+/** @typedef {import('./types.js').InputState} InputState */
+/** @typedef {{tileXMin?:number,tileXMax?:number,tileYMin?:number,tileYMax?:number,grounded?:boolean,climbing?:boolean,hidden?:boolean,windPhase?:string,firePhase?:string,firePhaseB?:string,phase?:string,robotAway?:{id:string,minDist:number}}} ReplayCondition */
+/** @typedef {{hold:string,frames:number}|{hold:string,until:ReplayCondition,max:number}} ReplayStep */
+/** @typedef {{level:number,entry?:'start'|'fall',description?:string,expect:{event:string,maxFrames?:number,coins?:'all'|number,maxDeaths?:number},steps:ReplayStep[]}} Replay */
+/** @typedef {{nextInput:(state:GameState)=>InputState|null,done:boolean,error:string|null,stepIndex:number}} ReplayDriver */
+/** @typedef {{stepIndex:number,frame:number,player:ReturnType<typeof position>,events:import('./types.js').GameEvent[]}} ReplayTrace */
+/** @typedef {{ok:boolean,frames:number,reason?:string,events:import('./types.js').GameEvent[],stats:import('./types.js').Stats,trace?:ReplayTrace[]}} ReplayResult */
+
+function position(state) {
+  const { x, y, anim } = state.player;
+  return { x, y, tx: tile(x + PLAYER_W / 2), ty: tile(y + PLAYER_H / 2), anim };
+}
+
+const conditions = {
+  tileXMin: (s, v) => position(s).tx >= v,
+  tileXMax: (s, v) => position(s).tx <= v,
+  tileYMin: (s, v) => position(s).ty >= v,
+  tileYMax: (s, v) => position(s).ty <= v,
+  grounded: (s, v) => s.player.grounded === v,
+  climbing: (s, v) => s.player.climbing === v,
+  hidden: (s, v) => s.player.hidden === v,
+  windPhase: (s, v) => s.wind?.phase === v,
+  firePhase: (s, v) => s.fire?.A?.phase === v,
+  firePhaseB: (s, v) => s.fire?.B?.phase === v,
+  phase: (s, v) => s.phase === v,
+  robotAway: (s, { id, minDist }) => {
+    const robot = s.robots.find(r => r.id === id);
+    if (!robot) return false;
+    const dx = robot.x + robot.w / 2 - s.player.x - PLAYER_W / 2;
+    const dy = robot.y + robot.h / 2 - s.player.y - PLAYER_H / 2;
+    return dx * robot.dir > 0 && Math.hypot(dx, dy) >= minDist;
+  },
+};
+
+/** @param {string} hold @returns {InputState} */
+export function decodeInput(hold) {
+  return { left: hold.includes('L'), right: hold.includes('R'), up: hold.includes('U'),
+    down: hold.includes('D'), action: hold.includes('A') };
+}
+
+/** @param {InputState} input */
+export function encodeInput(input) {
+  return Object.keys(EMPTY_INPUT).filter(key => input[key]).map(key => key[0].toUpperCase()).join('');
+}
+
+function compile({ hold, frames, until, max }, index) {
+  if (typeof hold !== 'string' || !/^[LRUDA]*$/.test(hold)) throw new Error('Invalid hold in step ' + index);
+  if ((frames === undefined) === (until === undefined)) throw new Error('Expected frames or until in step ' + index);
+  const limit = frames ?? max;
+  if (!Number.isSafeInteger(limit) || limit < 1) throw new Error('Invalid frame limit in step ' + index);
+  const predicates = until === undefined ? null : Object.entries(until).map(([key, value]) => {
+    if (!Object.hasOwn(conditions, key)) throw new Error('Unknown condition: ' + key);
+    return state => conditions[key](state, value);
+  });
+  return { input: Object.freeze(decodeInput(hold)), limit, predicates };
+}
+
+/** @param {Replay} replay @returns {ReplayDriver} */
+export function createReplayDriver(replay) {
+  let steps, error = null, stepIndex = 0, elapsed = 0, grace = 0;
+  try {
+    steps = replay.steps.map(compile);
+  } catch (failure) {
+    error = failure.message;
+    steps = [];
+  }
+  return {
+    get done() { return !error && stepIndex === steps.length; },
+    get error() { return error; },
+    get stepIndex() { return stepIndex; },
+    nextInput(state) {
+      if (error) return null;
+      while (stepIndex < steps.length) {
+        const { input, limit, predicates } = steps[stepIndex];
+        if (predicates ? predicates.every(test => test(state)) : elapsed === limit) {
+          stepIndex++;
+          elapsed = 0;
+          continue;
+        }
+        if (elapsed === limit) {
+          const { x, y, tx, ty, anim } = position(state);
+          error = 'step ' + stepIndex + ' timeout at frame ' + state.frame + ' player(' + tx + ',' + ty + ') anim=' + anim
+            + ' x=' + x + ' y=' + y;
+          return null;
+        }
+        elapsed++;
+        return input;
+      }
+      return grace++ < 120 ? EMPTY_INPUT : null;
+    },
+  };
+}
+
+/** @param {import('./types.js').LevelDef[]} levelDefs @param {Replay} replay @param {{trace?:boolean}} [opts] @returns {ReplayResult} */
+export function runReplay(levelDefs, replay, opts = {}) {
+  const index = replay.level - 1;
+  const state = createGame(levelDefs, { startLevel: index });
+  if (replay.entry === 'fall') {
+    drainEvents(state);
+    gotoLevel(state, index, 'fall');
+  }
+  const driver = createReplayDriver(replay);
+  const events = drainEvents(state);
+  const expect = replay.expect;
+  const maxFrames = expect.maxFrames ?? Infinity;
+  const trace = [];
+  let reached = events.some(event => event.type === expect.event);
+  while (!reached && state.frame < maxFrames) {
+    const input = driver.nextInput(state);
+    if (!input) break;
+    step(state, input);
+    const newEvents = drainEvents(state);
+    events.push(...newEvents);
+    if (opts.trace) trace.push({ stepIndex: driver.stepIndex, frame: state.frame, player: position(state), events: newEvents });
+    reached = newEvents.some(event => event.type === expect.event);
+  }
+  let reason;
+  const stats = { ...state.stats };
+  const coins = expect.coins === 'all' ? stats.coinsTotal : expect.coins;
+  if (driver.error) reason = driver.error;
+  else if (!reached) reason = 'Expected ' + expect.event + (state.frame >= maxFrames ? ' within maxFrames' : ' before replay ended');
+  else if (coins !== undefined && coins !== stats.coinsCollected) reason = 'Expected ' + coins + ' coins, got ' + stats.coinsCollected;
+  else if (stats.deaths > (expect.maxDeaths ?? Infinity)) reason = 'Exceeded maxDeaths: ' + stats.deaths;
+  return { ok: !reason, frames: state.frame, ...(reason ? { reason } : {}), events, stats,
+    ...(opts.trace ? { trace } : {}) };
+}
+export { createGame, step, drainEvents, advanceLevel, restartLevel, gotoLevel,
+  continueAfterGameOver, debugSkip, getProgress } from './game.js';
+export { parseLevel } from './level-parse.js';
+export { createReplayDriver, runReplay } from './replay.js';
+export { TILE, FPS, DT, PHYS, TILE_KIND, COLOR_KEYS, WIND_DEFAULTS, FIRE_DEFAULTS } from './constants.js';
+/** @typedef {import('./types.js').LevelDef} LevelDef */
+/** @typedef {import('./types.js').LevelData} LevelData */
+/** @typedef {import('./types.js').GameOptions} GameOptions */
+/** @typedef {import('./types.js').GameState} GameState */
+/** @typedef {import('./types.js').GameEvent} GameEvent */
+/** @typedef {import('./types.js').InputState} InputState */
+/** @typedef {import('./types.js').Progress} Progress */
+/** @typedef {import('./replay.js').Replay} Replay */
+/** @typedef {import('./replay.js').ReplayDriver} ReplayDriver */
+/** @typedef {import('./replay.js').ReplayResult} ReplayResult */
+
+13:export function createGame(levelDefs, opts = {}) {
+24:    if (spawns.coins.length && spawns.coins.every(cell => state.banked.has(coinId(index, cell)))) state.bonusGiven.add(index);
+31:  state.phase = phase;
+32:  state.phaseT = 0;
+37:  const pending = state.pending[levelIndex] ?? [];
+38:  state.player = createPlayer(level, spawn, invuln);
+39:  state.robots = createRobots(level);
+40:  state.coins = level.spawns.coins.map(cell => {
+44:  state.fires = level.spawns.fires.map((cell, index) => ({ ...cell, id: 'f' + index }));
+45:  state.doors = level.spawns.doors.map((cell, index) => ({ ...cell, id: 'd' + index, occupied: false }));
+46:  state.phaseClock = 0;
+47:  state.hitstop = 0;
+52:  return state.coins.filter(coin => coin.banked || coin.collected).length;
+58:  state.level = level;
+59:  state.levelIndex = index;
+61:  const checkpoint = useCheckpoint ? state.checkpoints[index] : null;
+63:  if (!preserveStats) state.stats = { frames: 0, deaths: 0, coinsCollected: countCoins(state), coinsTotal: state.coins.length };
+64:  state.transition = null;
+66:  state.events.push({ type: 'levelStart', levelIndex: index, entry });
+70:export function drainEvents(state) {
+71:  return state.events.splice(0);
+75:export function gotoLevel(state, index, entry = 'select') {
+77:  state.quickReturn = false;
+83:export function restartLevel(state) {
+84:  const index = state.levelIndex;
+85:  delete state.pending[index];
+86:  delete state.checkpoints[index];
+87:  state.quickReturn = false;
+93:export function continueAfterGameOver(state) {
+94:  if (state.phase !== 'gameOver') return state;
+95:  state.lives = P.LIVES_START;
+100:export function getProgress(state) {
+101:  return { unlocked: state.unlocked, banked: [...state.banked], bonusGiven: [...state.bonusGiven], best: copyBest(state.best) };
+105:export function advanceLevel(state) {
+106:  if (state.phase !== 'levelComplete') return state;
+107:  state.quickReturn = false;
+108:  if (state.levelIndex + 1 === levelsByGame.get(state).length) {
+110:    state.events.push({ type: 'victory' });
+111:  } else enter(state, state.levelIndex + 1, 'start', false, true);
+123:  delete state.pending[levelIndex];
+125:    state.lives = Math.min(P.LIVES_MAX, state.lives + 1);
+127:    events.push({ type: 'allCoins', levelIndex }, { type: 'extraLife', lives: state.lives });
+135:    const best = state.best[levelIndex];
+136:    state.best[levelIndex] = {
+141:    state.unlocked = Math.max(state.unlocked, levelIndex + 1);
+144:  state.events.push({ type: 'levelComplete', levelIndex, stats: { ...stats }, quick: quickReturn });
+148:export function debugSkip(state) {
+149:  if (state.debug && state.phase === 'playing') complete(state);
+154:  for (const coin of state.coins) {
+157:    (state.pending[state.levelIndex] ??= []).push(coin.id);
+158:    const count = ++state.stats.coinsCollected;
+159:    state.events.push({ type: 'coin', id: coin.id, x: coin.x, y: coin.y, count, total: state.stats.coinsTotal });
+165:  state.events.push({ type: 'death', cause, x: player.x, y: player.y });
+166:  state.lives--;
+168:  state.hitstop = P.HITSTOP;
+174:  state.hitstop = Math.max(0, state.hitstop - 1);
+175:  state.player.animT++;
+176:  if (state.phaseT < P.DYING) return;
+177:  delete state.pending[state.levelIndex];
+178:  if (state.lives === 0) {
+179:    for (const coin of state.coins) coin.collected = false;
+180:    state.stats.coinsCollected = countCoins(state);
+182:    state.events.push({ type: 'gameOver' });
+185:  const spawn = state.checkpoints[state.levelIndex] ?? feet(state.level.start);
+187:  state.stats.coinsCollected = countCoins(state);
+189:  state.events.push({ type: 'respawn', x: state.player.x, y: state.player.y });
+193:  const fall = state.transition;
+197:    resetWorld(state, feet(state.level.start));
+198:    state.transition = null;
+200:    state.events.push({ type: 'levelStart', levelIndex: fall.to, entry: 'fall' });
+205:export function step(state, input) {
+206:  state.frame++;
+207:  const action = input.action && !state.prevInput.action;
+208:  state.prevInput = { ...input };
+209:  if (state.phase === 'levelComplete' || state.phase === 'gameOver' || state.phase === 'victory') return state;
+210:  state.phaseT++;
+211:  if (state.phase === 'dying') {
+215:  if (state.phase === 'transition') {
+220:  state.phaseClock++;
+221:  state.stats.frames++;
+223:  stepRobots(state.level, state.robots, state.events);
+227:    const from = state.levelIndex, to = Math.max(0, from - 1);
+228:    if (from > to) state.quickReturn = true;
+229:    state.transition = { kind: 'fall', from, to, t: 0, dur: P.FALL_TRANS };
+231:    state.events.push({ type: 'fall', from, to });
+238:    if (state.robots.some(robot => overlaps(inner, robot))) die(state, 'robot');
+239:    else if (state.fire && touchesFire(state, box)) die(state, 'fire');
+240:    if (state.phase === 'dying') return state;
+244:  if (level.checkpoint && !state.checkpoints[state.levelIndex] && overlaps(box, tileBox(level.checkpoint))) {
+246:    state.checkpoints[state.levelIndex] = spawn;
+248:    state.events.push({ type: 'checkpoint', ...spawn });
+{
+  "name": "four-color-theorem-v2",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs . --port 5173",
+    "preview": "node scripts/serve.mjs dist --port 5174",
+    "test": "node --test \"tests/**/*.test.mjs\"",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=\"src/core/**\" --test-coverage-lines=80 --test-coverage-functions=80 --test-coverage-branches=70 \"tests/**/*.test.mjs\"",
+    "lint": "node scripts/lint-levels.mjs",
+    "build": "node scripts/lint-levels.mjs && node scripts/build.mjs"
+  }
+}
+14:export async function loadLevelDefs() {
+57:function phaseWindows(level, robots, anchors, errors) {
+60:    if (groups.length === 2) errors.push('Phase deadlock at ' + label(anchor) + ': both A and B fires');
+84:    if (sample.windows.some(count => count < 2)) errors.push('Phase deadlock at ' + label(sample) + ': windows ' + sample.windows.join('/'));
+91:export function lintLevel(def, { final = def.colorKey === 'all', seenIds } = {}) {
+92:  const errors = [], warnings = [];
+93:  const result = { errors, warnings, reachable: false, nocoin: false, phases: false, phaseWindows: [], landingDistance: null };
+95:  if (rows.length !== 20) errors.push('Expected 20 rows');
+97:  if (final ? !(width >= 40 && width <= 60) : width !== 40) errors.push('Invalid level width');
+98:  if (rows.some(row => row.length !== width)) errors.push('Rows must have equal widths');
+99:  if (rows.some(row => [...row].some(ch => !LEGEND.includes(ch)))) errors.push('Invalid map character');
+100:  if (seenIds?.has(def.id)) errors.push('Duplicate level id: ' + def.id);
+102:  if ([...(def.note ?? '')].length > 25 || !def.noteEn?.trim()) errors.push('Expected note of at most 25 characters and nonempty noteEn');
+103:  if (rows[0] && /[HDR|cFfSLK>]/.test(rows[0])) errors.push('Row 0 must have no entities');
+106:  if (count('S') !== 1) errors.push('Expected exactly one S');
+107:  if (final ? count('L') > 1 : count('L') !== 1) errors.push('Invalid L count');
+108:  if (count('K') > 1) errors.push('Expected at most one K');
+109:  if (!count('>')) errors.push('Expected a flag');
+110:  if (def.fire != null && !/[Ff]/.test(markers)) errors.push('Fire parameters require F/f');
+111:  if (def.wind != null && !def.mechanics?.includes('wind')) errors.push('Wind parameters require the wind mechanic');
+112:  if (errors.length) return result;
+116:  if (flags.some((f, i) => f.tx !== flags[0].tx || f.ty !== flags[0].ty + i)) errors.push('Flags must form a continuous vertical strip');
+125:      if (/[DRFf]/.test(ch) && !isSolid(below)) errors.push(ch + ' requires solid support at ' + label(cell));
+127:        if (/[Ff]/.test((rows[ty][tx - 1] ?? '') + (rows[ty][tx + 1] ?? ''))) errors.push('Fire horizontally adjacent to D at ' + label(cell));
+143:  if (!result.nocoin) errors.push('S cannot reach flag with coins treated as walls (nocoin)');
+149:    if (!supported(level, tx, ty)) errors.push(name + ' requires support at ' + label(cell));
+151:      const findings = level.wind || def.mechanics?.includes('ice') ? warnings : errors;
+154:    if (spawns.fires.some(f => clearRow(level, cell, f.tx, f.ty))) errors.push('Fire too close to ' + name);
+155:    if (robots.some(robot => robotNearRange(robot, cell, 1))) errors.push('Robot patrol too close to ' + name);
+157:    if (!Number.isFinite(distance)) errors.push(name + ' cannot reach flag');
+160:      if (distance > 25) errors.push('L→> exceeds 25 steps');
+169:        errors.push('Unreachable coin near L at ' + label(coin));
+174:  const before = errors.length;
+175:  result.phaseWindows = phaseWindows(level, robots, anchors, errors);
+176:  result.phases = errors.length === before;
+188:    console.log('level' + (index + 1), result.errors.length ? 'ERROR' : 'OK', ' coins=' + coins,
+193:    for (const error of result.errors) console.error('  error: ' + error);
+194:    if (result.errors.length) process.exitCode = 1;
+
+
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command 'cat src/levels/level*.js; cat src/core/player.js; (cat src/core/game.js)[204..260]; npm.cmd run lint' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 1403ms:
+export default {
+  id: 'mossland',
+  name: 'é’è‹”åŽŸ',
+  nameEn: 'Mossland',
+  colorKey: 'moss',
+  mechanics: [],
+  note: 'å…ˆå­¦ä¼šèµ°è·¯ï¼šæ ‡å°ºã€æŠ˜ç—•ï¼Œå’Œæ“¦é™¤è€…çš„è„šæ­¥ã€‚',
+  noteEn: "Learn to walk: rulers, folds, and the Erasers' steps.",
+  wind: null,
+  fire: null,
+  robotSpeed: 64,
+  rows: [
+    '........................................',
+    '........................................',
+    '........................................',
+    '........................................',
+    '...>....................................',
+    '...>.........L.c.........c...c..........',
+    '..##########H####.......#########H......',
+    '............H....................H......',
+    '.........c..H..|....D...R.D...|..H..c..#',
+    '........###########################H#..#',
+    '...................................H...#',
+    '...................................H...#',
+    '...........c....|....D....R.....|..H...#',
+    '...........##H#######################..#',
+    '.............H.........................#',
+    '.............H.........................#',
+    '..S..........H.........................#',
+    '.#####.......H.........................#',
+    '.#########...H...c.c..#................#',
+    '#####################################..#',
+  ],
+};
+export default {
+  id: 'frostmere',
+  name: 'éœœæ¹–',
+  nameEn: 'Frostmere',
+  colorKey: 'frost',
+  mechanics: ['ice'],
+  note: 'å†°é¢ä¸Šï¼Œåœä¸‹æ¥æ¯”èµ°èµ·æ¥éš¾ã€‚',
+  noteEn: 'On ice, stopping is harder than starting.',
+  wind: null,
+  fire: null,
+  robotSpeed: 64,
+  rows: [
+    '........................................',
+    '........................................',
+    '......c.................................',
+    '.....##H#...............................',
+    '...>...H................................',
+    '...>..LH.|....D...R.D...|.......c...c...',
+    '..########~~~###~~~###~~##H#~~~~~~~~##..',
+    '..........................H..c..........',
+    '..........................H.c.~~~~~H#H..',
+    '........................H###.......H.H..',
+    '.....................c..H..........H.H..',
+    '....................################.H..',
+    '.....................................H..',
+    '.............c.....|....D...R.....|..H..',
+    '............####H#~~~~~###~~~~~~~~####..',
+    '................H.......................',
+    '................H.......................',
+    '..S.............H..c#...................',
+    '.####~~~~~~~~########...................',
+    '.####################...................',
+  ],
+};
+export default {
+  id: 'windfield',
+  name: 'é£Žéº¦ç”°',
+  nameEn: 'Windfield',
+  colorKey: 'wheat',
+  mechanics: ['wind'],
+  note: 'é£Žæœ‰èŠ‚æ‹ã€‚å¬è§å®ƒï¼Œå°±æŠ“ç´§æ ‡å°ºæˆ–èº²è¿›æŠ˜ç—•ã€‚',
+  noteEn: 'The wind keeps time. Hear it, then hold a ruler or hide in a fold.',
+  wind: { period: 150, warnFrames: 36, gustFrames: 36, push: 210, dir: 1, offset: 0 },
+  fire: null,
+  robotSpeed: 64,
+  rows: [
+    '........................................',
+    '.............................c..........',
+    '............................###H#.......',
+    '...............................H....>#..',
+    '................c.............LH....>#..',
+    '...............###H###################..',
+    '..................H.....................',
+    '..................H.....................',
+    '...............c..H.|...D..R..D...|.....',
+    '..............######################H#..',
+    '....................................H...',
+    '....c........c......................H...',
+    '....##H##H###.......................H...',
+    '......H..H.....c....................H#..',
+    '......H..H......##H###################..',
+    '......H..H........H.c...................',
+    '......H.##############..................',
+    '......H..............................#..',
+    '...c..H....D.....D.....D.....D.....S.#..',
+    '..####################################..',
+  ],
+};
+export default {
+  id: 'ember-reach',
+  name: 'èµ¤é™¶å²­',
+  nameEn: 'Ember Reach',
+  colorKey: 'ember',
+  mechanics: ['fire'],
+  note: 'ç«åœ¨å‘¼å¸ã€‚çœ‹æ¸…ä½™çƒ¬ï¼Œå†è¿ˆæ­¥ã€‚',
+  noteEn: 'The fire breathes. Read the embers, then step.',
+  wind: null,
+  fire: { period: 200, onFrames: 100, warnFrames: 36, offsetB: 100 },
+  robotSpeed: 64,
+  rows: [
+    '........................................',
+    '............c...........................',
+    '...>......H##...........................',
+    '...>.....LH...FF...ff...................',
+    '..######################H#..............',
+    '........................H...............',
+    '..........|...D..R.FF.|.H.c.............',
+    '......##H###################............',
+    '........H...............................',
+    '........H..|....D..FR.D...|..ff......c..',
+    '.....#H#############################H#..',
+    '......H.............................H...',
+    '......H...FF.c..c..........c....FF..H...',
+    '.....##############.......###H#######...',
+    '.............................H..........',
+    '..................c.....ff...H..........',
+    '.................###H##########.........',
+    '....................H...................',
+    '..S..FF...FF...FF...H.c.................',
+    '.######################.................',
+  ],
+};
+export default {
+  id: 'the-seams',
+  name: 'è¾¹ç•Œä¹‹å¿ƒ',
+  nameEn: 'The Seams',
+  colorKey: 'all',
+  mechanics: ['ice', 'wind', 'fire'],
+  note: 'å››ç§é¢œè‰²åœ¨è¿™é‡Œç›¸é‡ï¼Œä¸€ç§ä¹Ÿä¸èƒ½å°‘ã€‚',
+  noteEn: 'Four colors meet here. Not one can be spared.',
+  wind: { period: 150, warnFrames: 36, gustFrames: 36, push: 210, dir: 1, offset: 0 },
+  fire: { period: 200, onFrames: 100, warnFrames: 36, offsetB: 100 },
+  robotSpeed: 64,
+  rows: [
+    '........................................',
+    '........................................',
+    '........................................',
+    '....>...................................',
+    '....>.......D|..R..D...|...c............',
+    '...111~~~~~11111111111111H111...........',
+    '.........................H..............',
+    '......c..................H4.............',
+    '.....444H444444444444444444.............',
+    '........H...............................',
+    '....c...H..F|..D..ff.RD..FF.|D..F....#..',
+    '..4444444444444444444444444444444##H##..',
+    '...................................H....',
+    '................c..........c.......H....',
+    '................33H3H~~~~~~..c.....H.3..',
+    '..................H.H.........33H33333..',
+    '..................H.H....D......H.c.....',
+    '..................H.3333333333333333....',
+    '...S......FF...D..H.c2..................',
+    '..2222~~~~~~~~22222222..................',
+  ],
+};
+import { DT, PHYS as P, TILE, TILE_KIND as K } from './constants.js';
+import { PLAYER_W, PLAYER_H, cellX, tile, kindAt, isLadderTop,
+  playerBox, tileBox, overlaps, support, moveX, moveY, ladderAt } from './collide.js';
+
+export const EMPTY_INPUT = Object.freeze({ left: false, right: false, up: false, down: false, action: false });
+const approach = (v, target, delta) => v < target ? Math.min(target, v + delta) : Math.max(target, v - delta);
+
+/** @param {import('./types.js').Point} feet @returns {import('./types.js').Player} */
+export function createPlayer(level, feet, invuln) {
+  const x = feet.x - PLAYER_W / 2, y = feet.y - PLAYER_H;
+  const contact = support(level, { x, y });
+  return { x, y, prevX: x, prevY: y, vx: 0, vy: 0, facing: 1, anim: 'idle', animT: 0,
+    grounded: contact.grounded, climbing: false, onIce: contact.onIce, hidden: false,
+    invuln, walkDist: 0, climbDist: 0, grabBuffer: 0, doorBuffer: 0 };
+}
+
+export function animate(p, anim) {
+  if (p.anim === anim) p.animT++;
+  else {
+    p.anim = anim;
+    p.animT = 0;
+  }
+}
+
+function tryDoor(state) {
+  const p = state.player;
+  if (p.climbing || !p.doorBuffer || !support(state.level, p).grounded) return false;
+  const door = state.doors.find(door => Math.abs(p.x + PLAYER_W / 2 - cellX(door.tx)) <= P.DOOR_SNAP
+    && overlaps(playerBox(p), tileBox(door)));
+  if (!door) return false;
+  p.x = cellX(door.tx) - PLAYER_W / 2;
+  p.vx = 0;
+  p.doorBuffer = 0;
+  door.occupied = p.hidden = true;
+  animate(p, 'doorIn');
+  state.events.push({ type: 'doorEnter', doorId: door.id });
+  return true;
+}
+
+function stepDoor(state, action) {
+  const p = state.player;
+  if (p.anim === 'hidden') {
+    if (action) {
+      animate(p, 'doorOut');
+      state.events.push({ type: 'doorExit', doorId: state.doors.find(door => door.occupied).id });
+    } else animate(p, 'hidden');
+  } else if (++p.animT >= P.DOOR_TRANS) {
+    if (p.anim === 'doorIn') animate(p, 'hidden');
+    else {
+      animate(p, 'idle');
+      p.hidden = false;
+      for (const door of state.doors) door.occupied = false;
+    }
+  }
+}
+
+function startClimb(state, input) {
+  const { player: p, level } = state;
+  const contact = support(level, p);
+  const crossed = ladderAt(level, p);
+  const ladder = (input.down && contact.ladder) || crossed;
+  if (!ladder || Math.abs(p.x + PLAYER_W / 2 - cellX(ladder.tx)) > P.LADDER_SNAP) return false;
+  if (!(input.down && contact.ladder || input.up && crossed || !contact.grounded && p.grabBuffer && crossed)) return false;
+  p.x = cellX(ladder.tx) - PLAYER_W / 2;
+  p.vx = p.vy = 0;
+  p.climbing = true;
+  p.grounded = p.onIce = false;
+  state.events.push({ type: 'climbStart' });
+  animate(p, 'climb');
+  return true;
+}
+
+function endClimb(state) {
+  state.player.climbing = false;
+  state.events.push({ type: 'climbEnd' });
+}
+
+function stepClimb(state, input, horizontal) {
+  const { level, player: p, events } = state;
+  const tx = tile(p.x + PLAYER_W / 2);
+  const bottom = p.y + PLAYER_H;
+  const ty = tile(bottom);
+  if (horizontal) {
+    if (isLadderTop(level, tx, ty) && bottom - ty * TILE <= 6) p.y = ty * TILE - PLAYER_H;
+    endClimb(state);
+    return false;
+  }
+
+  const dy = (Number(input.down) - Number(input.up)) * P.CLIMB_SPEED * DT;
+  const oldY = p.y;
+  const blocked = moveY(level, p, dy, false);
+  const top = dy < 0 && isLadderTop(level, tx, ty) && p.y + PLAYER_H <= ty * TILE;
+  if (top) p.y = ty * TILE - PLAYER_H;
+  const distance = p.climbDist + Math.abs(p.y - oldY);
+  if (Math.floor(distance / 24) > Math.floor(p.climbDist / 24)) events.push({ type: 'climbStep' });
+  p.climbDist = distance;
+  if (top || blocked || dy > 0 && kindAt(level, tx, tile(p.y + PLAYER_H - 1)) !== K.LADDER) {
+    endClimb(state);
+    const contact = support(level, p);
+    p.grounded = contact.grounded;
+    p.onIce = contact.onIce;
+    animate(p, p.grounded ? 'idle' : 'fall');
+  } else animate(p, 'climb');
+  return true;
+}
+
+function walk(state, input, horizontal) {
+  const { player: p, level } = state;
+  const before = support(level, p, !input.down);
+  if (before.grounded) {
+    const opposite = horizontal * p.vx < 0;
+    const max = before.onIce ? P.ICE_MAX : P.WALK_MAX;
+    const friction = before.onIce ? P.ICE_FRICTION : P.WALK_FRICTION;
+    const accel = before.onIce ? (opposite ? P.ICE_TURN : P.ICE_ACCEL) : P.WALK_ACCEL;
+    p.vx = approach(p.vx, max * horizontal, DT * (horizontal ? accel : friction));
+  } else p.vx = approach(p.vx, 0, P.AIR_DRAG * DT);
+
+  const oldX = p.x;
+  if (moveX(level, p, p.vx * DT)) p.vx = 0;
+  const walked = Math.abs(p.x - oldX);
+  if (state.wind?.phase === 'gust') moveX(level, p, level.wind.push * state.wind.dir * DT);
+
+  const contact = support(level, p, !input.down);
+  if (!contact.grounded || p.vy > 0) {
+    const speed = Math.min(p.vy + P.GRAVITY * DT, P.FALL_MAX);
+    const blocked = moveY(level, p, speed * DT, !input.down);
+    p.vy = blocked ? 0 : speed;
+    if (blocked && speed >= 240) state.events.push({ type: 'land', speed });
+  } else {
+    // Snap the 1px support probe to its surface.
+    p.y = tile(p.y + PLAYER_H + 1) * TILE - PLAYER_H;
+    p.vy = 0;
+  }
+  const after = support(level, p, !input.down);
+  p.grounded = after.grounded;
+  p.onIce = after.onIce;
+  if (p.grounded && before.grounded) {
+    const distance = p.walkDist + walked;
+    if (Math.floor(distance / 40) > Math.floor(p.walkDist / 40)) {
+      state.events.push({ type: 'footstep', surface: after.onIce ? 'ice' : 'ground' });
+    }
+    p.walkDist = distance;
+  }
+  const slide = p.onIce && Math.abs(p.vx) > 20 && horizontal * p.vx <= 0;
+  animate(p, !p.grounded ? 'fall' : slide ? 'slide' : p.vx ? 'walk' : 'idle');
+}
+
+/** @param {import('./types.js').GameState} state @param {import('./types.js').InputState} input */
+export function stepPlayer(state, input, action) {
+  const p = state.player;
+  p.prevX = p.x;
+  p.prevY = p.y;
+  if (p.hidden) {
+    stepDoor(state, action);
+    return;
+  }
+  if (input.up || input.down) p.grabBuffer = P.GRAB_BUFFER;
+  if (action) p.doorBuffer = P.DOOR_BUFFER;
+  const horizontal = Number(input.right) - Number(input.left);
+  if (horizontal) p.facing = horizontal;
+  if (p.climbing) {
+    if (!stepClimb(state, input, horizontal)) walk(state, input, horizontal);
+  } else if (!startClimb(state, input) && !tryDoor(state)) {
+    walk(state, input, horizontal);
+    if (p.grounded || !startClimb(state, input)) tryDoor(state);
+  }
+  if (!input.up && !input.down) p.grabBuffer = Math.max(0, p.grabBuffer - 1);
+  if (!action) p.doorBuffer = Math.max(0, p.doorBuffer - 1);
+}
+export function step(state, input) {
+  state.frame++;
+  const action = input.action && !state.prevInput.action;
+  state.prevInput = { ...input };
+  if (state.phase === 'levelComplete' || state.phase === 'gameOver' || state.phase === 'victory') return state;
+  state.phaseT++;
+  if (state.phase === 'dying') {
+    stepDying(state);
+    return state;
+  }
+  if (state.phase === 'transition') {
+    stepFall(state);
+    return state;
+  }
+
+  state.phaseClock++;
+  state.stats.frames++;
+  updateHazards(state, true);
+  stepRobots(state.level, state.robots, state.events);
+  stepPlayer(state, input, action);
+  const { player: p, level } = state;
+  if (p.y > level.height * TILE) {
+    const from = state.levelIndex, to = Math.max(0, from - 1);
+    if (from > to) state.quickReturn = true;
+    state.transition = { kind: 'fall', from, to, t: 0, dur: P.FALL_TRANS };
+    setPhase(state, 'transition');
+    state.events.push({ type: 'fall', from, to });
+    return state;
+  }
+
+  const box = playerBox(p);
+  if (!p.hidden && !p.invuln) {
+    const inner = { x: p.x + 2, y: p.y + 4, w: 12, h: 24 };
+    if (state.robots.some(robot => overlaps(inner, robot))) die(state, 'robot');
+    else if (state.fire && touchesFire(state, box)) die(state, 'fire');
+    if (state.phase === 'dying') return state;
+  }
+  if (p.invuln) p.invuln--;
+  collect(state, box);
+  if (level.checkpoint && !state.checkpoints[state.levelIndex] && overlaps(box, tileBox(level.checkpoint))) {
+    const spawn = feet(level.checkpoint);
+    state.checkpoints[state.levelIndex] = spawn;
+    bankCoins(state);
+    state.events.push({ type: 'checkpoint', ...spawn });
+  }
+  if (level.flags.some(cell => overlaps(box, tileBox(cell)))) complete(state);
+  return state;
+}
+
+> lint
+> node scripts/lint-levels.mjs
+
+level1 OK  coins=8 robots=2 doors=3 fires=0 reachable=yes nocoin=yes phases=ok L→>=10
+level2 OK  coins=8 robots=2 doors=3 fires=0 reachable=yes nocoin=yes phases=ok L→>=3
+level3 OK  coins=8 robots=1 doors=6 fires=0 reachable=yes nocoin=yes phases=ok L→>=6
+level4 OK  coins=8 robots=2 doors=3 fires=21 reachable=yes nocoin=yes phases=ok L→>=6
+level5 OK  coins=8 robots=2 doors=7 fires=8 reachable=yes nocoin=yes phases=ok
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command 'cat src/core/constants.js; cat src/core/hazards.js; (cat src/core/game.js)[0..30]; cat src/core/collide.js' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 524ms:
+export const TILE = 32, FPS = 60, DT = 1 / FPS;
+export const TILE_KIND = Object.freeze({ EMPTY: 0, GROUND: 1, ICE: 2, LADDER: 3, DOOR: 4, FLAG: 5 });
+export const COLOR_KEYS = Object.freeze(['level', 'moss', 'frost', 'wheat', 'ember']);
+export const WIND_DEFAULTS = Object.freeze({ period: 150, warnFrames: 36, gustFrames: 36, push: 210, dir: 1, offset: 0 });
+export const FIRE_DEFAULTS = Object.freeze({ period: 200, onFrames: 100, warnFrames: 36, offsetB: 100 });
+export const PHYS = Object.freeze({
+  WALK_MAX: 168, WALK_ACCEL: 2100, WALK_FRICTION: 3000,
+  ICE_MAX: 336, ICE_ACCEL: 840, ICE_FRICTION: 480, ICE_TURN: 960,
+  CLIMB_SPEED: 120, GRAVITY: 1800, FALL_MAX: 540, AIR_DRAG: 120,
+  LADDER_SNAP: 10, GRAB_BUFFER: 5, DOOR_SNAP: 12, DOOR_BUFFER: 6, DOOR_TRANS: 12,
+  ROBOT_SPEED: 64, ROBOT_WARN: 18, HITSTOP: 6, DYING: 45, RESPAWN_INVULN: 60,
+  FALL_TRANS: 40, LIVES_START: 10, LIVES_MAX: 99,
+});
+import { overlaps } from './collide.js';
+import { TILE } from './constants.js';
+
+export const FIRE_GROUPS = /** @type {const} */ (['A', 'B']);
+const cycle = (t, period) => ((t % period) + period) % period;
+
+/** @param {import('./types.js').WindConfig} config @returns {import('./types.js').WindPhase} */
+export function windAt(config, frame) {
+  const { period, warnFrames, gustFrames, offset, dir } = config;
+  const t = cycle(frame + offset, period);
+  const gust = period - gustFrames, warn = gust - warnFrames;
+  if (t >= gust) return { phase: 'gust', t: t - gust, progress: (t - gust) / gustFrames, dir };
+  if (t >= warn) return { phase: 'warn', t: t - warn, progress: (t - warn) / warnFrames, dir };
+  return { phase: 'calm', t, progress: t / warn, dir };
+}
+
+/** @param {import('./types.js').FireConfig} config @returns {import('./types.js').FirePhase} */
+export function fireAt(config, frame, group) {
+  const { period, onFrames, warnFrames, offsetB } = config;
+  const t = cycle(frame + (group === 'B' ? offsetB : 0), period);
+  const on = period - onFrames, warn = on - warnFrames;
+  if (t >= on) return { phase: 'on', t: t - on, progress: (t - on) / onFrames };
+  if (t >= warn) return { phase: 'warn', t: t - warn, progress: (t - warn) / warnFrames };
+  return { phase: 'off', t, progress: t / warn };
+}
+
+/** @param {import('./types.js').GameState} state */
+export function updateHazards(state, emit) {
+  const { level, phaseClock, events } = state;
+  const windTypes = { calm: 'windCalm', warn: 'windWarn', gust: 'gust' };
+  const fireTypes = { off: 'fireOff', warn: 'fireWarn', on: 'fireOn' };
+  if (level.wind) {
+    const wind = windAt(level.wind, phaseClock);
+    if (emit && wind.phase !== state.wind?.phase) events.push({ type: windTypes[wind.phase] });
+    if (emit && wind.phase === 'gust' && wind.t === level.wind.gustFrames - 12) events.push({ type: 'gustEnding' });
+    state.wind = wind;
+  } else state.wind = null;
+
+  if (!level.fire) {
+    state.fire = null;
+    return;
+  }
+  const fire = { A: null, B: null };
+  for (const group of FIRE_GROUPS) {
+    if (!state.fires.some(tile => tile.group === group)) continue;
+    const phase = fireAt(level.fire, phaseClock, group);
+    if (emit && phase.phase !== state.fire?.[group]?.phase) events.push({ type: fireTypes[phase.phase], group });
+    if (emit && phase.phase === 'on' && phase.t === level.fire.onFrames - 12) events.push({ type: 'fireEnding', group });
+    fire[group] = phase;
+  }
+  state.fire = fire;
+}
+
+export function touchesFire(state, box) {
+  return state.fires.some(({ tx, ty, group }) => state.fire[group]?.phase === 'on'
+    && overlaps(box, { x: tx * TILE + 6, y: ty * TILE + 10, w: TILE - 12, h: TILE - 10 }));
+}
+import { PHYS as P, TILE } from './constants.js';
+import { parseLevel, coinId } from './level-parse.js';
+import { feet, cellX, playerBox, tileBox, overlaps } from './collide.js';
+import { createPlayer, stepPlayer, animate, EMPTY_INPUT } from './player.js';
+import { createRobots, stepRobots } from './robots.js';
+import { updateHazards, touchesFire } from './hazards.js';
+
+/** @typedef {import('./types.js').GameState} GameState */
+const levelsByGame = new WeakMap();
+const copyBest = best => Object.fromEntries(Object.entries(best).map(([index, stats]) => [index, { ...stats }]));
+
+/** @param {import('./types.js').LevelDef[]} levelDefs @param {import('./types.js').GameOptions} [opts] @returns {GameState} */
+export function createGame(levelDefs, opts = {}) {
+  const levels = levelDefs.map(parseLevel);
+  const { debug = false, startLevel = 0, progress } = opts;
+  const state = {
+    frame: 0, phase: 'playing', phaseT: 0, hitstop: 0, debug, levelIndex: startLevel, level: levels[startLevel],
+    lives: P.LIVES_START, checkpoints: {}, banked: new Set(progress?.banked),
+    pending: {}, bonusGiven: new Set(progress?.bonusGiven), unlocked: progress?.unlocked ?? 0,
+    best: copyBest(progress?.best ?? {}), quickReturn: false, transition: null, events: [], prevInput: EMPTY_INPUT,
+  };
+  levelsByGame.set(state, levels);
+  levels.forEach(({ spawns }, index) => {
+    if (spawns.coins.length && spawns.coins.every(cell => state.banked.has(coinId(index, cell)))) state.bonusGiven.add(index);
+  });
+  enter(state, startLevel, 'start');
+  return state;
+}
+
+function setPhase(state, phase) {
+  state.phase = phase;
+import { TILE, TILE_KIND as K } from './constants.js';
+
+export const PLAYER_W = 16, PLAYER_H = 28;
+export const cellX = tx => tx * TILE + TILE / 2;
+export const feet = ({ tx, ty }) => ({ x: cellX(tx), y: (ty + 1) * TILE });
+export const tile = value => Math.floor(value / TILE);
+const lastTile = edge => Math.ceil(edge / TILE) - 1;
+
+/** @typedef {{x:number,y:number,w:number,h:number}} Box */
+/** @param {Box} a @param {Box} b */
+export function overlaps(a, b) {
+  return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+}
+
+export const tileBox = ({ tx, ty }) => ({ x: tx * TILE, y: ty * TILE, w: TILE, h: TILE });
+export const playerBox = p => ({ x: p.x, y: p.y, w: PLAYER_W, h: PLAYER_H });
+export function kindAt(level, tx, ty) {
+  if (tx < 0 || tx >= level.width || ty < 0 || ty >= level.height) return K.EMPTY;
+  return level.kind[ty * level.width + tx];
+}
+export const isSolid = kind => kind === K.GROUND || kind === K.ICE;
+export const isLadderTop = (level, tx, ty) => tx >= 0 && tx < level.width && level.ladderTop[ty * level.width + tx] === 1;
+
+export function support(level, p, allowLadder = true) {
+  const bottom = p.y + PLAYER_H, ty = tile(bottom + 1);
+  let grounded = false, onIce = false, ladder = null;
+  if (bottom > ty * TILE + 1e-8) return { grounded, onIce, ladder };
+  for (let tx = tile(p.x); tx <= lastTile(p.x + PLAYER_W); tx++) {
+    const kind = kindAt(level, tx, ty);
+    if (isSolid(kind)) grounded = true;
+    if (kind === K.ICE) onIce = true;
+    if (allowLadder && isLadderTop(level, tx, ty)) {
+      grounded = true;
+      ladder = { tx, ty };
+    }
+  }
+  return { grounded, onIce, ladder };
+}
+
+/** Sweep the leading edge along each axis to keep collision resolution independent of speed. */
+export function moveX(level, p, dx) {
+  const target = Math.max(0, Math.min(level.width * TILE - PLAYER_W, p.x + dx));
+  let x = target;
+  if (dx !== 0) {
+    const right = dx > 0;
+    const front = right ? PLAYER_W : 0;
+    const first = right ? tile(p.x + front) : lastTile(p.x);
+    const last = right ? lastTile(target + front) : tile(target);
+    const dir = right ? 1 : -1;
+    for (let tx = first; dir * tx <= dir * last; tx += dir) {
+      let blocked = false;
+      for (let ty = tile(p.y); ty <= lastTile(p.y + PLAYER_H); ty++) {
+        if (isSolid(kindAt(level, tx, ty))) blocked = true;
+      }
+      if (blocked) {
+        x = right ? tx * TILE - PLAYER_W : (tx + 1) * TILE;
+        break;
+      }
+    }
+  }
+  p.x = x;
+  return x !== target || dx < 0 && x === 0 || dx > 0 && x === level.width * TILE - PLAYER_W;
+}
+
+export function moveY(level, p, dy, allowLadder) {
+  if (dy === 0) return false;
+  const down = dy > 0, front = down ? PLAYER_H : 0, dir = down ? 1 : -1;
+  const start = p.y + front, end = start + dy;
+  const first = down ? tile(start) : lastTile(start);
+  const last = tile(end);
+  for (let ty = first; dir * ty <= dir * last; ty += dir) {
+    for (let tx = tile(p.x); tx <= lastTile(p.x + PLAYER_W); tx++) {
+      if (ty < 0 || isSolid(kindAt(level, tx, ty))
+        || down && allowLadder && start <= ty * TILE && isLadderTop(level, tx, ty)) {
+        p.y = down ? ty * TILE - PLAYER_H : (ty + 1) * TILE;
+        return true;
+      }
+    }
+  }
+  p.y = Math.max(0, p.y + dy);
+  return false;
+}
+
+export function ladderAt(level, p) {
+  const cx = p.x + PLAYER_W / 2, tx = tile(cx);
+  for (let ty = tile(p.y); ty <= lastTile(p.y + PLAYER_H); ty++) {
+    if (kindAt(level, tx, ty) === K.LADDER) return { tx, ty };
+  }
+  return null;
+}
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command "@'
+import levels from './src/levels/index.js';
+import {createGame,step,runReplay} from './src/core/index.js';
+import {decodeInput} from './src/core/replay.js';
+import {mkdirSync,writeFileSync} from 'node:fs';
+const routes = [
+[[[19,18],[13,18],[11,12],[35,12],[35,8],[36,8],[33,8],[25,5],[33,5],[33,8],[9,8],[12,8],[12,5],[15,5],[3,5]],[[13,18],[13,12],[35,12],[35,8],[12,8],[12,5],[3,5]]],
+[[[19,17],[16,17],[13,13],[37,13],[37,7],[35,8],[35,10],[21,10],[24,10],[24,8],[35,8],[29,7,1],[28,8,1],[26,8],[36,5],[26,5],[7,5],[6,2],[7,2],[7,5],[3,5]],[[16,17],[16,13],[37,13],[37,7],[35,8],[35,10],[24,10],[24,8],[26,8],[26,5],[3,5]]],
+[[[3,18],[6,18],[4,11],[10,11],[15,13,1],[18,13],[20,15],[18,15],[18,13],[36,13],[36,8],[15,8],[18,8],[16,4],[31,4],[29,1],[31,1],[31,4],[36,4]],[[6,18],[6,11],[9,11],[9,15],[18,15],[18,13],[36,13],[36,8],[18,8],[18,4],[36,4]]],
+[[[22,18],[20,18],[18,15],[29,15],[27,12],[36,12],[37,9],[6,9],[6,12],[16,12],[6,12],[6,9],[8,9],[8,6],[26,6],[24,6],[24,3],[10,3],[12,1],[10,1],[10,3],[3,3]],[[20,18],[20,15],[29,15],[29,12],[36,12],[36,9],[8,9],[8,6],[24,6],[24,3],[3,3]]],
+[[[20,18],[18,18],[16,13],[21,13],[29,14,1],[32,14],[34,16],[32,16],[32,14],[35,14],[35,10],[4,10],[8,10],[6,7],[25,7],[27,4],[4,4]],[[18,18],[18,13],[20,13],[20,16],[32,16],[32,14],[35,14],[35,10],[8,10],[8,7],[25,7],[25,4],[4,4]]]
+];
+const n=Number(process.argv[2]), mode=Number(process.argv[3]), route=routes[n-1][mode];
+const controls=['','L','R','U','D','LU','RU','LD','RD','A','LA','RA'].map(h=>[h,decodeInput(h)]);
+const clone = s => ({...s, player:{...s.player}, robots:s.robots.map(r=>({...r})), doors:s.doors.map(d=>({...d})), coins:s.coins.map(c=>({...c})), pending:Object.fromEntries(Object.entries(s.pending).map(([k,v])=>[k,[...v]])), stats:{...s.stats}, events:[], checkpoints:{...s.checkpoints}, banked:new Set(s.banked), bonusGiven:new Set(s.bonusGiven), best:{...s.best}});
+let s=createGame(levels,{startLevel:n-1}), steps=[];
+const width=Number(process.env.BEAM||85), quantum=Number(process.env.QUANTUM||5);
+const mask=s=>s.coins.reduce((a,c,i)=>a+(c.collected||c.banked?1<<i:0),0);
+for(const [i,[x,y,air]] of route.entries()){
+  let beam=[{s}], win, best;
+  const cx=x*32+16, cy=y*32+18, isLast=i===route.length-1;
+  const coin=s.level.spawns.coins.findIndex(c=>c.tx===x&&c.ty===y);
+  for(let t=0;t< (process.env.LIMIT||650) && "'!win;t+=quantum){
+    const next=new Map();
+    for(const node of beam) for(const [hold,input] of controls){
+      if(input.action && !node.s.player.hidden && !node.s.doors.some(d=>Math.abs(d.tx*32+8-node.s.player.x)<55 && Math.abs(d.ty*32-node.s.player.y)<30))continue;
+      const q=clone(node.s);
+      for(let j=1;j<=quantum;j++){
+        step(q,input);
+        if(q.phase!=='"'playing' && q.phase"'!=='"'levelComplete'||mode&&q.stats.coinsCollected)break;
+        const p=q.player, dx=Math.abs(p.x+8-cx), dy=Math.abs(p.y+14-cy);
+        const reached=isLast?q.phase==='levelComplete' && (mode || q.stats.coinsCollected===q.stats.coinsTotal):q.phase==='playing' && (air ? (mask(q)&(1<<coin))"'!==0 : dx<=7 && dy<=5 && !p.hidden && (p.grounded||p.climbing) && (coin<0||mode||!!(mask(q)&(1<<coin))));
+        if(reached){win={s:q,parent:node,hold,frames:j};break;}
+        if(q.phase!=='"'playing')break;
+        if(j"'!==quantum)continue;
+        const key=[Math.round(p.x/4),Math.round(p.y/3),Math.round(p.vx/40),Math.round(p.vy/60),p.climbing,p.hidden?p.anim+Math.floor(p.animT/4):'"'',"'!!p.doorBuffer,mask(q)].join();
+        const cost=dx+dy*1.35+Math.abs(p.vx)*0.013+(p.hidden?4:0)-q.stats.coinsCollected*4+(coin>=0&&!(mask(q)&(1<<coin))?10:0);
+        const item={s:q,parent:node,hold,frames:j,cost};
+        if(!next.has(key)||next.get(key).cost>cost)next.set(key,item);
+      }
+      if(win)break;
+    }
+    beam=[...next.values()].sort((a,b)=>a.cost-b.cost).slice(0,width);
+    if(beam.length&&(!best||beam[0].cost<best.cost))best=beam[0];
+    if(!beam.length&&!win)break;
+  }
+  if(!win){console.log('"'FAIL',n,mode,i,x,y,'best',best?.s.player.x,best?.s.player.y,best?.s.stats.coinsCollected);process.exit(1);}
+  s=win.s;
+  let path=[];
+  for(let a=win;a.parent;a=a.parent)path.push({hold:a.hold,frames:a.frames});
+  for(const part of path.reverse()){
+    if(steps.at(-1)?.hold===part.hold)steps.at(-1).frames+=part.frames;
+    else steps.push(part);
+  }
+  console.log(n,mode,i,x,y,s.frame,s.stats.coinsCollected);
+}
+const replay={level:n,entry:'start',description:mode?'Zero crystals':'All crystals',expect:{event:'levelComplete',maxFrames:7200,coins:mode?0:'all',maxDeaths:0},steps};
+const result=runReplay(levels,replay);
+if("'!result.ok)throw Error(result.reason);
+mkdirSync('"'tests/replays',{recursive:true});
+const json=JSON.stringify(replay,null,2).replace(/\\{\\s+\"hold\": \"(["'^"]*)",'"\\s+\"frames\": (\\d+)\\s+\\}/g,'{ \"hold\": \""'$1", "frames": $2 }'"');
+writeFileSync('tests/replays/level'+n+(mode?'-nocoin':'')+'.json',json+'\\n');
+'@ | Set-Content -Encoding utf8 .replay-search.mjs
+"'$jobs=foreach($n in 1..5){foreach($m in 0..1){Start-Process node -ArgumentList ".replay-search.mjs $n $m" -WindowStyle Hidden -PassThru -RedirectStandardOutput ".rs-$n-$m.log" -RedirectStandardError ".rs-$n-$m.err"}}; $jobs | Wait-Process' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 5744ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command 'Get-ChildItem .rs-*.log | ForEach-Object { $_.Name; Get-Content $_ -Tail 5 }; Get-ChildItem .rs-*.err | Where-Object Length -gt 0 | Get-Content' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 403ms:
+.rs-1-0.log
+1 0 0 19 18 196 2
+1 0 1 13 18 267 2
+1 0 2 11 12 385 3
+FAIL 1 0 3 35 12 best 969.883333333328 388 3
+.rs-1-1.log
+1 1 2 35 12 656 0
+1 1 3 35 8 719 0
+1 1 4 12 8 1072 0
+1 1 5 12 5 1119 0
+1 1 6 3 5 1217 0
+.rs-2-0.log
+2 0 16 7 5 1629 7
+2 0 17 6 2 1691 8
+2 0 18 7 2 1703 8
+2 0 19 7 5 1732 8
+2 0 20 3 5 1772 8
+.rs-2-1.log
+2 1 6 24 10 848 0
+2 1 7 24 8 879 0
+2 1 8 26 8 903 0
+2 1 9 26 5 950 0
+FAIL 2 1 10 3 5 best 340.0333333333358 164 0
+.rs-3-0.log
+3 0 14 31 4 2134 7
+3 0 15 29 1 2207 8
+3 0 16 31 1 2226 8
+3 0 17 31 4 2256 8
+3 0 18 36 4 2307 8
+.rs-3-1.log
+3 1 6 36 13 915 0
+3 1 7 36 8 994 0
+3 1 8 18 8 1568 0
+3 1 9 18 4 1631 0
+3 1 10 36 4 1784 0
+.rs-4-0.log
+4 0 3 29 15 568 2
+4 0 4 27 12 641 3
+4 0 5 36 12 849 3
+4 0 6 37 9 911 4
+FAIL 4 0 7 6 9 best 404.9333333333443 292 4
+.rs-4-1.log
+4 1 2 29 15 561 0
+4 1 3 29 12 608 0
+4 1 4 36 12 688 0
+4 1 5 36 9 735 0
+FAIL 4 1 6 8 9 best 429.96666666667346 292 0
+.rs-5-0.log
+5 0 7 32 16 507 5
+5 0 8 32 14 538 5
+5 0 9 35 14 568 5
+5 0 10 35 10 631 5
+FAIL 5 0 11 4 10 best 177.38333333333173 324 5
+.rs-5-1.log
+5 1 4 32 16 344 0
+5 1 5 32 14 375 0
+5 1 6 35 14 410 0
+5 1 7 35 10 473 0
+FAIL 5 1 8 8 10 best 571.4166666666707 324 0
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command '$f='"'.replay-search.mjs'; "'$s=Get-Content $f -Raw; $s=$s.Replace('"'[11,12],[35,12]','[11,12],[21,12],[35,12]').Replace('[26,5],[3,5]','[26,5],[20,5],[14,5],[7,5],[3,5]').Replace('[37,9],[6,9]','[37,9],[22,9],[16,9],[6,9]').Replace('[36,9],[8,9]','[36,9],[22,9],[16,9],[8,9]').Replace('[35,10],[4,10]','[35,10],[29,10],[22,10],[15,10],[4,10]').Replace('[35,10],[8,10]','[35,10],[29,10],[22,10],[15,10],[8,10]').Replace('&& "'!p.hidden && (p.grounded'"','&& (p.grounded').Replace('if(win)break;','if(win)break;'); Set-Content "'$f $s -Encoding utf8
+$env:BEAM='"'220'; "'$env:LIMIT='"'1200'; "'$jobs=foreach($pair in @('"'1 0','2 1','4 0','4 1','5 0','5 1')){ "'$tag=$pair.Replace('"' ','-'); Start-Process node -ArgumentList \".replay-search.mjs "'$pair" -WindowStyle Hidden -PassThru -RedirectStandardOutput ".rs-$tag.log" -RedirectStandardError ".rs-$tag.err" }; $jobs | Wait-Process' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 15379ms:
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command "@'
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import levels from '../src/levels/index.js';
+import { lintLevel } from '../scripts/lint-levels.mjs';
+
+const seenIds = new Set();
+for (const [index, level] of levels.entries()) {
+  test('level ' + (index + 1) + ' passes lint', () => {
+    assert.deepEqual(lintLevel(level, { seenIds }).errors, []);
+  });
+}
+'@ | Set-Content -Encoding utf8 tests/levels.test.mjs
+@'
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+import levels from '../src/levels/index.js';
+import { advanceLevel, createGame, createReplayDriver, drainEvents, runReplay, step } from '../src/core/index.js';
+
+const directory = new URL('./replays/', import.meta.url);
+const files = readdirSync(directory).filter(file => file.endsWith('.json'));
+const load = file => JSON.parse(readFileSync(new URL(file, directory), 'utf8'));
+
+test('every level has an all-crystal replay and a zero-crystal replay', () => {
+  for (const [index] of levels.entries()) {
+    const level = index + 1;
+    for (const [suffix, coins] of [['', 'all'], ['-nocoin', 0]]) {
+      const replay = load('level' + level + suffix + '.json');
+      assert.equal(replay.level, level);
+      assert.equal(replay.expect.coins, coins);
+      assert.equal(replay.expect.event, 'levelComplete');
+    }
+  }
+});
+
+function playFrameByFrame(replay) {
+  const state = createGame(levels, { startLevel: replay.level - 1 });
+  const driver = createReplayDriver(replay);
+  const events = drainEvents(state);
+  while (state.phase === 'playing' && state.frame < replay.expect.maxFrames) {
+    const input = driver.nextInput(state);
+    assert.ok(input, driver.error ?? 'Replay ended before the flag');
+    step(state, input);
+    events.push(...drainEvents(state));
+  }
+  assert.equal(state.phase, 'levelComplete');
+  return { state, events };
+}
+
+for (const file of files) {
+  test(file + ' completes successfully', () => {
+    const replay = load(file);
+    const result = runReplay(levels, replay);
+    assert.ok(result.ok, result.reason);
+    const complete = result.events.at(-1);
+    assert.equal(complete.type, 'levelComplete');
+    assert.equal(complete.levelIndex, replay.level - 1);
+    assert.equal(complete.quick, false);
+    if (replay.expect.coins === 'all') {
+      assert.equal(result.events.filter(event => event.type === 'coin').length, result.stats.coinsTotal);
+    }
+    if (file === 'level1.json' || file === 'level5.json') {
+      const { state, events } = playFrameByFrame(replay);
+      assert.deepEqual({ ok: true, frames: state.frame, events, stats: state.stats }, result);
+      if (file === 'level5.json') {
+        advanceLevel(state);
+        assert.equal(state.phase, 'victory');
+        assert.deepEqual(drainEvents(state), [{ type: 'victory' }]);
+      }
+    }
+  });
+}
+'@ | Set-Content -Encoding utf8 tests/replays.test.mjs
+Get-ChildItem .rs-*.log | ForEach-Object { "'$_.Name; Get-Content $_ -Tail 3 }' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 406ms:
+.rs-1-0.log
+1 0 13 12 5 2615 7
+1 0 14 15 5 2649 8
+1 0 15 3 5 2784 8
+.rs-1-1.log
+1 1 4 12 8 1072 0
+1 1 5 12 5 1119 0
+1 1 6 3 5 1217 0
+.rs-2-0.log
+2 0 18 7 2 1703 8
+2 0 19 7 5 1732 8
+2 0 20 3 5 1772 8
+.rs-2-1.log
+2 1 11 14 5 1290 0
+2 1 12 7 5 1628 0
+2 1 13 3 5 1668 0
+.rs-3-0.log
+3 0 16 31 1 2226 8
+3 0 17 31 4 2256 8
+3 0 18 36 4 2307 8
+.rs-3-1.log
+3 1 8 18 8 1568 0
+3 1 9 18 4 1631 0
+3 1 10 36 4 1784 0
+.rs-4-0.log
+4 0 21 10 1 2941 8
+4 0 22 10 3 2966 8
+4 0 23 3 3 3040 8
+.rs-4-1.log
+4 1 8 8 9 1659 0
+4 1 9 8 6 1706 0
+FAIL 4 1 10 24 6 best 667.1999999999988 196 0
+.rs-5-0.log
+5 0 17 25 7 1699 7
+5 0 18 27 4 1768 8
+5 0 19 4 4 2408 8
+.rs-5-1.log
+5 1 13 25 7 1444 0
+5 1 14 25 4 1491 0
+5 1 15 4 4 1896 0
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+九条路线已在真实物理下通过。剩下第 4 关零色晶路线卡在上层擦除者和火砖的重叠区，我会按折痕位置拆段验证。
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command '$f='"'.replay-search.mjs'; (Get-Content "'$f -Raw).Replace('"'[8,6],[24,6]','[8,6],[14,6],[24,6]') | Set-Content "'$f -Encoding utf8
+$env:BEAM='"'220'; "'$env:LIMIT='"'1500'; node "'$f 4 1
+if ($LASTEXITCODE -eq 0) { Get-ChildItem tests/replays/*.json | ForEach-Object { $lines = node scripts/replay.mjs $_.FullName --trace; $_.Name; $lines | Select-Object -Last 1 } }' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 9805ms:
+4 1 0 20 18 319 0
+4 1 1 20 15 366 0
+4 1 2 29 15 561 0
+4 1 3 29 12 608 0
+4 1 4 36 12 688 0
+4 1 5 36 9 735 0
+4 1 6 22 9 1110 0
+4 1 7 16 9 1290 0
+4 1 8 8 9 1659 0
+4 1 9 8 6 1706 0
+4 1 10 14 6 1882 0
+4 1 11 24 6 2461 0
+4 1 12 24 3 2508 0
+4 1 13 3 3 2742 0
+level1-nocoin.json
+{"ok":true,"frames":1217,"stats":{"frames":1217,"deaths":0,"coinsCollected":0,"coinsTotal":8}}
+level1.json
+{"ok":true,"frames":2784,"stats":{"frames":2784,"deaths":0,"coinsCollected":8,"coinsTotal":8}}
+level2-nocoin.json
+{"ok":true,"frames":1668,"stats":{"frames":1668,"deaths":0,"coinsCollected":0,"coinsTotal":8}}
+level2.json
+{"ok":true,"frames":1772,"stats":{"frames":1772,"deaths":0,"coinsCollected":8,"coinsTotal":8}}
+level3-nocoin.json
+{"ok":true,"frames":1784,"stats":{"frames":1784,"deaths":0,"coinsCollected":0,"coinsTotal":8}}
+level3.json
+{"ok":true,"frames":2307,"stats":{"frames":2307,"deaths":0,"coinsCollected":8,"coinsTotal":8}}
+level4-nocoin.json
+{"ok":true,"frames":2742,"stats":{"frames":2742,"deaths":0,"coinsCollected":0,"coinsTotal":8}}
+level4.json
+{"ok":true,"frames":3040,"stats":{"frames":3040,"deaths":0,"coinsCollected":8,"coinsTotal":8}}
+level5-nocoin.json
+{"ok":true,"frames":1896,"stats":{"frames":1896,"deaths":0,"coinsCollected":0,"coinsTotal":8}}
+level5.json
+{"ok":true,"frames":2408,"stats":{"frames":2408,"deaths":0,"coinsCollected":8,"coinsTotal":8}}
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command 'npm.cmd run lint 2>&1 | Tee-Object -FilePath .verify-lint.log | Select-Object -Last 24; exit $LASTEXITCODE' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command 'npm.cmd test 2>&1 | Tee-Object -FilePath .verify-test.log | Select-Object -Last 24; exit $LASTEXITCODE' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command 'npm.cmd run coverage 2>&1 | Tee-Object -FilePath .verify-coverage.log | Select-Object -Last 24; exit $LASTEXITCODE' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 1907ms:
+
+> lint
+> node scripts/lint-levels.mjs
+
+level1 OK  coins=8 robots=2 doors=3 fires=0 reachable=yes nocoin=yes phases=ok L→>=10
+level2 OK  coins=8 robots=2 doors=3 fires=0 reachable=yes nocoin=yes phases=ok L→>=3
+level3 OK  coins=8 robots=1 doors=6 fires=0 reachable=yes nocoin=yes phases=ok L→>=6
+level4 OK  coins=8 robots=2 doors=3 fires=21 reachable=yes nocoin=yes phases=ok L→>=6
+level5 OK  coins=8 robots=2 doors=7 fires=8 reachable=yes nocoin=yes phases=ok
+
+hook: PostToolUse
+ succeeded in 3292ms:
+✔ level1-nocoin.json completes successfully (19.444ms)
+✔ level1.json completes successfully (28.4032ms)
+✔ level2-nocoin.json completes successfully (7.4772ms)
+✔ level2.json completes successfully (4.9967ms)
+✔ level3-nocoin.json completes successfully (6.6193ms)
+✔ level3.json completes successfully (8.7839ms)
+✔ level4-nocoin.json completes successfully (20.0148ms)
+✔ level4.json completes successfully (15.218ms)
+✔ level5-nocoin.json completes successfully (13.0288ms)
+✔ level5.json completes successfully (54.1571ms)
+✔ robot warns for 18 frames, reverses and warns at the other end (9.2137ms)
+✔ robot kills vulnerable players and resets at respawn (0.7008ms)
+✔ copy the entire source, validate relative imports and replace stale output (230.5952ms)
+✔ serve loopback HTML, JavaScript and other MIME types; reject traversal (104.0555ms)
+✔ wind phases, displacement, events and wall collision (22.012ms)
+✔ wind cannot move a player attached to a ladder (1.4747ms)
+ℹ tests 58
+ℹ suites 0
+ℹ pass 58
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1750.4763
+
+hook: PostToolUse Completed
+hook: PostToolUse
+hook: PostToolUse
+ succeeded in 3539ms:
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1793.2584
+ℹ start of coverage report
+ℹ -----------------------------------------------------------------
+ℹ file             | line % | branch % | funcs % | uncovered lines
+ℹ -----------------------------------------------------------------
+ℹ src              |        |          |         | 
+ℹ  core            |        |          |         | 
+ℹ   collide.js     | 100.00 |   100.00 |  100.00 | 
+ℹ   constants.js   | 100.00 |   100.00 |  100.00 | 
+ℹ   game.js        | 100.00 |    99.12 |  100.00 | 
+ℹ   hazards.js     | 100.00 |   100.00 |  100.00 | 
+ℹ   index.js       | 100.00 |   100.00 |  100.00 | 
+ℹ   level-parse.js | 100.00 |   100.00 |  100.00 | 
+ℹ   player.js      | 100.00 |   100.00 |  100.00 | 
+ℹ   replay.js      | 100.00 |    97.59 |   96.67 | 
+ℹ   rng.js         | 100.00 |   100.00 |  100.00 | 
+ℹ   robots.js      | 100.00 |   100.00 |  100.00 | 
+ℹ -----------------------------------------------------------------
+ℹ all files        | 100.00 |    99.39 |   99.02 | 
+ℹ -----------------------------------------------------------------
+ℹ end of coverage report
+
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command '$f='"'tests/replays.test.mjs'; "'$s=Get-Content $f -Raw; $s=$s.Replace("    if (replay.expect.coins === '"'all') {\"+[Environment]::NewLine,\"    if (replay.expect.coins === 'all') {\"+[Environment]::NewLine); "'$s=$s.Replace("    const result = runReplay(levels, replay);","    const collectAll = replay.expect.coins === '"'all';"'`n    const { trace, ...result } = runReplay(levels, replay, { trace: collectAll });").Replace("    if (replay.expect.coins === '"'all') {\",\"    if (collectAll) {\").Replace(\"      assert.equal(result.events.filter(event => event.type === 'coin').length, result.stats.coinsTotal);\",\"      const pickups = trace.slice(0, -1).flatMap(frame => frame.events.filter(event => event.type === 'coin'));"'`n      assert.equal(pickups.length, result.stats.coinsTotal);"); Set-Content $f $s.TrimEnd() -Encoding utf8
+$p='"'.ai-handoff/runs/20261209-2246-v2-build/cards'; New-Item -ItemType Directory -Force "'$p | Out-Null
+@'"'
+# codex · T-replays · done
+
+| 关卡 | 全色晶（帧 / 色晶 / 结果） | 零色晶（帧 / 色晶 / 结果） |
+| --- | --- | --- |
+| 1 | 2784 / 8 / levelComplete | 1217 / 0 / levelComplete |
+| 2 | 1772 / 8 / levelComplete | 1668 / 0 / levelComplete |
+| 3 | 2307 / 8 / levelComplete | 1784 / 0 / levelComplete |
+| 4 | 3040 / 8 / levelComplete | 2742 / 0 / levelComplete |
+| 5 | 2408 / 8 / levelComplete → advanceLevel → victory | 1896 / 0 / levelComplete |
+
+十条固定帧输入回放均零死亡，经 replay CLI --trace 验证。测试检查触旗前集齐、逐帧驱动一致性及第五关胜利。blocked 无，core 修改无。test、coverage、lint 均退出 0。
+'@ | Set-Content -Encoding utf8 \""'$p/codex-replays.md"
+$files=@('"'.replay-search.mjs') + @(foreach("'$n in 1..5){foreach($m in 0..1){".rs-$n-$m.log"; ".rs-$n-$m.err"}}) + @('"'.verify-test.log','.verify-coverage.log','.verify-lint.log'); Remove-Item -LiteralPath "'$files
+git status --short -- . ../FourColorTheorem' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 564ms:
+warning: unable to access 'C:\Users\alber/.config/git/ignore': Permission denied
+warning: unable to access 'C:\Users\alber/.config/git/ignore': Permission denied
+?? ./
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+hook: PreToolUse Completed
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command 'npm.cmd run coverage | Select-Object -Last 8; exit $LASTEXITCODE' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command 'npm.cmd run lint | Select-Object -Last 8; exit $LASTEXITCODE' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+exec
+"C:\\Users\\alber\\AppData\\Local\\Microsoft\\WindowsApps\\Microsoft.PowerShell_8wekyb3d8bbwe\\pwsh.exe" -Command 'npm.cmd test | Select-Object -Last 8; exit $LASTEXITCODE' in C:\Users\alber\orca\workspaces\FourColorTheorem\Remake\FourColorTheoremV2
+ succeeded in 2075ms:
+> lint
+> node scripts/lint-levels.mjs
+
+level1 OK  coins=8 robots=2 doors=3 fires=0 reachable=yes nocoin=yes phases=ok L→>=10
+level2 OK  coins=8 robots=2 doors=3 fires=0 reachable=yes nocoin=yes phases=ok L→>=3
+level3 OK  coins=8 robots=1 doors=6 fires=0 reachable=yes nocoin=yes phases=ok L→>=6
+level4 OK  coins=8 robots=2 doors=3 fires=21 reachable=yes nocoin=yes phases=ok L→>=6
+level5 OK  coins=8 robots=2 doors=7 fires=8 reachable=yes nocoin=yes phases=ok
+
+hook: PostToolUse
+ succeeded in 3065ms:
+ℹ tests 58
+ℹ suites 0
+ℹ pass 58
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 1516.863
+
+hook: PostToolUse
+ succeeded in 3334ms:
+ℹ   player.js      | 100.00 |   100.00 |  100.00 | 
+ℹ   replay.js      | 100.00 |    97.59 |   96.67 | 
+ℹ   rng.js         | 100.00 |   100.00 |  100.00 | 
+ℹ   robots.js      | 100.00 |   100.00 |  100.00 | 
+ℹ -----------------------------------------------------------------
+ℹ all files        | 100.00 |    99.39 |   99.02 | 
+ℹ -----------------------------------------------------------------
+ℹ end of coverage report
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+hook: PostToolUse Completed
+codex
+T-replays 已完成。五关共 10 条回放均通过 `scripts/replay.mjs --trace` 验证，全程零死亡。全色晶路线均在触旗前收齐 8 枚，零色晶路线均以 0 枚通关。第 5 关主回放触旗后调用 `advanceLevel`，确认进入 `victory`。
+
+`npm.cmd test`、`npm.cmd run coverage` 和 `npm.cmd run lint` 均退出 0，58 项测试全部通过。回放采用固定帧输入。无阻塞项，无 core 或关卡改动。
+
+[交接卡与逐条帧数](C:/Users/alber/orca/workspaces/FourColorTheorem/Remake/FourColorTheoremV2/.ai-handoff/runs/20261209-2246-v2-build/cards/codex-replays.md)
+hook: Stop
+hook: Stop
+hook: Stop Completed
+hook: Stop Completed
+tokens used
+60,081
+T-replays 已完成。五关共 10 条回放均通过 `scripts/replay.mjs --trace` 验证，全程零死亡。全色晶路线均在触旗前收齐 8 枚，零色晶路线均以 0 枚通关。第 5 关主回放触旗后调用 `advanceLevel`，确认进入 `victory`。
+
+`npm.cmd test`、`npm.cmd run coverage` 和 `npm.cmd run lint` 均退出 0，58 项测试全部通过。回放采用固定帧输入。无阻塞项，无 core 或关卡改动。
+
+[交接卡与逐条帧数](C:/Users/alber/orca/workspaces/FourColorTheorem/Remake/FourColorTheoremV2/.ai-handoff/runs/20261209-2246-v2-build/cards/codex-replays.md)

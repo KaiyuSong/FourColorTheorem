@@ -1,0 +1,11 @@
+# 复盘（仅调权建议；用户确认后才改 capability-matrix.yaml）
+run_id: 20261209-2246-v2-build
+rework_rounds: 1   # + 1 轮 P2 抛光
+results: {tests: 61/61, coverage_core: "100/99.39/99.02", lint: 5/5, replays: 10/10, build: ok, v1_changes: 0}
+observations:
+  - "codex: core 一次交付即 100% 覆盖、10 条回放零阻塞；正向验证能用替身 DOM 做结构性验收，但把 AC-9 违规定为 P2（应为 P1）。"
+  - "agy: 关卡五张图首稿即全部通过 lint 与回放；跨厂商前端审查发现 7 个真实 P1，价值高。漏掉起点旁掉底坑（红队发现）。agy 命令行受 32KB 参数上限约束，长材料需改传文件路径。"
+  - "claude: 前端视觉完成度高；红队真实浏览器测试有效，但一次误报（称 lint 无起点坑规则）。"
+suggestions:
+  - "agy 在 code-review(跨厂商只读审查) 维度可上调。"
+  - "verifier 提示词中加入'违反 AC 至少 P1'的硬规则。"
